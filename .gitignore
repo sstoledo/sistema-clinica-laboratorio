@@ -1,0 +1,21 @@
+# databases
+*.db
+*.db-shm
+*.db-wal
+
+# build output
+api/bin/
+api/api
+
+# frontend
+web/node_modules/
+web/dist/
+
+# env
+.env
+.env.local
+
+# editor
+.DS_Store
+.idea/
+.vscode/

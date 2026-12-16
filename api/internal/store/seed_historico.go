@@ -18,7 +18,10 @@ func (s *Store) seedHistoricalData() error {
 		return fmt.Errorf("verificar semilla histórica: %w", err)
 	}
 	if n > 0 {
-		return nil
+		// Existing databases may have been seeded with only the old minimal
+		// migrated event. Rebuild the historical trail on every boot so the
+		// existing data is corrected without affecting real operations.
+		return s.rebuildHistoricalTimeline()
 	}
 
 	const (
@@ -250,14 +253,175 @@ func (s *Store) seedHistoricalData() error {
 		}
 	}
 
-	// Minimal audit events so the history shows traceability source.
-	for i, r := range sols {
-		if _, err := s.db.Exec(`
-			INSERT OR IGNORE INTO eventos (id, entidad, entidad_id, accion, actor_id, estado_anterior, estado_nuevo, detalle, creado_en)
-			VALUES (?, 'solicitud', ?, 'migrated', ?, NULL, ?, 'Registro migrado del histórico manual (situación actual)', ?)`,
-			fmt.Sprintf("hist-ev-%03d", i+1), r.id, medico, r.estado, *r.solicitud,
-		); err != nil {
-			return fmt.Errorf("sembrar evento histórico %s: %w", r.id, err)
+	// Rebuild a complete audit trail from the historical milestone tables.
+	return s.rebuildHistoricalTimeline()
+}
+
+// rebuildHistoricalTimeline reconstructs the AS-IS audit trail from the
+// historical milestone tables. It is safe to run on every boot: historical
+// events are replaced and no real or simulated operational events are touched.
+func (s *Store) rebuildHistoricalTimeline() error {
+	if _, err := s.db.Exec(`
+		DELETE FROM eventos
+		WHERE entidad = 'solicitud' AND entidad_id LIKE 'hist-sol-%'`); err != nil {
+		return fmt.Errorf("limpiar trazabilidad histórica: %w", err)
+	}
+
+	var sols []struct {
+		ID           string  `db:"id"`
+		Estado       string  `db:"estado"`
+		Solicitada   *string `db:"fecha_solicitud"`
+		Aprobada     *string `db:"fecha_aprobacion"`
+		Resultado    *string `db:"fecha_resultado"`
+		Entregada    *string `db:"fecha_entrega"`
+	}
+	if err := s.db.Select(&sols, `
+		SELECT id, estado, fecha_solicitud, fecha_aprobacion, fecha_resultado, fecha_entrega
+		FROM solicitudes
+		WHERE id LIKE 'hist-sol-%'
+		ORDER BY fecha_solicitud, id`); err != nil {
+		return fmt.Errorf("consultar solicitudes históricas: %w", err)
+	}
+
+	var approvals []struct {
+		ID        string `db:"id"`
+		Solicitud string `db:"solicitud_id"`
+		Decision  string `db:"decision"`
+		Motivo    string `db:"motivo_codigo"`
+		Comentario string `db:"comentario"`
+		CreadoEn  string `db:"creado_en"`
+	}
+	if err := s.db.Select(&approvals, `
+		SELECT id, solicitud_id, decision, motivo_codigo, comentario, creado_en
+		FROM aprobaciones
+		WHERE solicitud_id LIKE 'hist-sol-%'
+		ORDER BY creado_en, rowid`); err != nil {
+		return fmt.Errorf("consultar aprobaciones históricas: %w", err)
+	}
+
+	var results []struct {
+		ID          string  `db:"id"`
+		Solicitud   string  `db:"solicitud_id"`
+		Registrado  string  `db:"registrado_en"`
+		ValidadoPor *string `db:"validado_por"`
+		ValidadoEn  *string `db:"validado_en"`
+	}
+	if err := s.db.Select(&results, `
+		SELECT id, solicitud_id, registrado_en, validado_por, validado_en
+		FROM resultados
+		WHERE solicitud_id LIKE 'hist-sol-%'
+		ORDER BY registrado_en, rowid`); err != nil {
+		return fmt.Errorf("consultar resultados históricos: %w", err)
+	}
+
+	sequence := 1
+	insertEvent := func(solID, action, actor, previous, next, detail, at string) error {
+		var previousPtr, nextPtr *string
+		if previous != "" {
+			v := previous
+			previousPtr = &v
+		}
+		if next != "" {
+			v := next
+			nextPtr = &v
+		}
+		var actorPtr *string
+		if actor != "" {
+			v := actor
+			actorPtr = &v
+		}
+		eventID := fmt.Sprintf("hist-trace-%03d", sequence)
+		sequence++
+		_, err := s.db.Exec(`
+			INSERT INTO eventos
+				(id, entidad, entidad_id, accion, actor_id, estado_anterior, estado_nuevo, detalle, creado_en)
+			VALUES (?, 'solicitud', ?, ?, ?, ?, ?, ?, ?)`,
+			eventID, solID, action, actorPtr, previousPtr, nextPtr, detail, at,
+		)
+		return err
+	}
+
+	approvalState := make(map[string]string)
+
+	for _, r := range sols {
+		if r.Solicitada == nil {
+			continue
+		}
+		if err := insertEvent(r.ID, "created", "user-medico", "", "pending",
+			"Solicitud creada desde el histórico AS-IS", *r.Solicitada); err != nil {
+			return fmt.Errorf("crear evento histórico de solicitud %s: %w", r.ID, err)
+		}
+
+		if r.Estado == "cancelled" {
+			if err := insertEvent(r.ID, "state_changed", "user-medico", "pending", "cancelled",
+				"Solicitud cancelada antes de aprobación", *r.Solicitada); err != nil {
+				return fmt.Errorf("crear evento histórico de cancelación %s: %w", r.ID, err)
+			}
+		}
+	}
+
+	for _, ap := range approvals {
+		previous := approvalState[ap.Solicitud]
+		if previous == "" {
+			previous = "in_review"
+		}
+		if err := insertEvent(ap.Solicitud, "state_changed", "user-laboratorio", previous, ap.Decision,
+			ap.Comentario, ap.CreadoEn); err != nil {
+			return fmt.Errorf("crear cambio histórico de aprobación %s: %w", ap.ID, err)
+		}
+		detail := ap.Comentario
+		if detail == "" {
+			detail = "Decisión registrada en el histórico migrado"
+		}
+		if err := insertEvent(ap.Solicitud, "decision", "user-laboratorio", previous, ap.Decision,
+			detail, ap.CreadoEn); err != nil {
+			return fmt.Errorf("crear decisión histórica %s: %w", ap.ID, err)
+		}
+		approvalState[ap.Solicitud] = ap.Decision
+	}
+
+	for _, res := range results {
+		if err := insertEvent(res.Solicitud, "state_changed", "user-laboratorio", "in_progress", "result_recorded",
+			"Resultado registrado desde el histórico migrado", res.Registrado); err != nil {
+			return fmt.Errorf("crear cambio histórico de resultado %s: %w", res.ID, err)
+		}
+		if err := insertEvent(res.Solicitud, "result_recorded", "user-laboratorio", "in_progress", "result_recorded",
+			"Resultado registrado desde el histórico migrado", res.Registrado); err != nil {
+			return fmt.Errorf("crear resultado histórico %s: %w", res.ID, err)
+		}
+		if res.ValidadoEn != nil {
+			actor := "user-medico"
+			if res.ValidadoPor != nil {
+				actor = *res.ValidadoPor
+			}
+			if err := insertEvent(res.Solicitud, "result_validated", actor, "", "",
+				"Resultado validado desde el histórico migrado", *res.ValidadoEn); err != nil {
+				return fmt.Errorf("crear validación histórica %s: %w", res.ID, err)
+			}
+		}
+	}
+
+	for _, r := range sols {
+		if r.Entregada != nil {
+			if err := insertEvent(r.ID, "state_changed", "user-recepcion", "result_recorded", "delivered",
+				"Entrega registrada desde el histórico migrado", *r.Entregada); err != nil {
+				return fmt.Errorf("crear entrega histórica %s: %w", r.ID, err)
+			}
+		}
+
+		at := r.Solicitada
+		if r.Entregada != nil {
+			at = r.Entregada
+		} else if r.Resultado != nil {
+			at = r.Resultado
+		} else if r.Aprobada != nil {
+			at = r.Aprobada
+		}
+		if at != nil {
+			if err := insertEvent(r.ID, "migrated", "user-medico", "", r.Estado,
+				"Registro migrado del histórico manual (situación actual)", *at); err != nil {
+				return fmt.Errorf("crear evento de migración histórica %s: %w", r.ID, err)
+			}
 		}
 	}
 

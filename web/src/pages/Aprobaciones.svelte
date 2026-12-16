@@ -76,8 +76,7 @@
     <div>
       <h2>Cola de revisión</h2>
       <p>
-        Aprobar mueve la solicitud a ejecución. Observar o rechazar exige un motivo: ese motivo es
-        el que después explica el retrabajo.
+        Aprobar mueve la solicitud a ejecución. Observar o rechazar exige seleccionar un motivo.
       </p>
     </div>
     <div class="row">
@@ -145,8 +144,15 @@
                     </div>
                   </div>
                   <label class="field">
-                    <span>Motivo (código)</span>
-                    <input bind:value={motivo} placeholder="ej. muestra_insuficiente" required />
+                    <span>Motivo</span>
+                    <select bind:value={motivo} required>
+                      <option value="">Seleccione un motivo</option>
+                      <option value="datos_incompletos">Datos incompletos</option>
+                      <option value="duplicate">Duplicado</option>
+                      <option value="muestra_insuficiente">Muestra insuficiente</option>
+                      <option value="examen_no_corresponde">El examen no corresponde</option>
+                      <option value="prioridad_incorrecta">Prioridad incorrecta</option>
+                    </select>
                   </label>
                   <label class="field">
                     <span>Comentario</span>

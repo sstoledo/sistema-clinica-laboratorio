@@ -34,6 +34,10 @@ var ErrNoSLA = errors.New("no hay una regla de SLA vigente")
 // ErrInvalidTransition is returned when a state change is not allowed.
 var ErrInvalidTransition = errors.New("transición de estado no válida")
 
+// ErrResultNotValidated is returned if the laboratory tries to deliver a
+// request before the requesting physician validates the recorded result.
+var ErrResultNotValidated = errors.New("el resultado debe ser validado antes de entregar la solicitud")
+
 // transitions is the single source of truth for the state machine. Anything not
 // listed here is rejected, so an accidental PATCH cannot skip a step.
 var transitions = map[string][]string{
@@ -78,7 +82,7 @@ type Solicitud struct {
 	Prioridad         string  `db:"prioridad" json:"prioridad"`
 	Estado            string  `db:"estado" json:"estado"`
 	Observaciones     string  `db:"observaciones" json:"observaciones"`
-	SLAHorasAplicable int     `db:"sla_horas_aplicable" json:"sla_horas_aplicable"`
+	SLAHorasAplicable int     `db:"sla_horas_aplicable" json:"sla_horas_aplicables"`
 	SLAReglaID        *string `db:"sla_regla_id" json:"sla_regla_id"`
 	RepeticionDe      *string `db:"repeticion_de" json:"repeticion_de"`
 	Escenario         string  `db:"escenario" json:"escenario"`
@@ -252,7 +256,7 @@ func (s *Store) CreateSolicitud(ctx context.Context, in Solicitud, actorID strin
 
 		_, err = s.db.ExecContext(ctx, `
 			INSERT INTO solicitudes (id, codigo, paciente_id, medico_id, tipo_examen_id,
-			                         prioridad, estado, observaciones, sla_horas_aplicable,
+			                         prioridad, estado, observaciones, sla_horas_aplicables,
 			                         sla_regla_id, repeticion_de, escenario, fecha_solicitud, creado_en)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			in.ID, in.Codigo, in.PacienteID, in.MedicoID, in.TipoExamenID,
@@ -296,6 +300,20 @@ func (s *Store) ChangeSolicitudEstado(ctx context.Context, id, nuevoEstado, acto
 	// never claim a result that does not exist in the resultados table.
 	if nuevoEstado == EstadoResultado {
 		return Solicitud{}, ErrInvalidTransition
+	}
+	// Delivery requires medical validation. This prevents laboratorio from
+	// closing the workflow while the physician has not reviewed the result.
+	if nuevoEstado == EstadoEntregada {
+		resultado, err := s.GetResultado(ctx, id)
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return Solicitud{}, ErrInvalidTransition
+			}
+			return Solicitud{}, err
+		}
+		if resultado.ValidadoEn == nil {
+			return Solicitud{}, ErrResultNotValidated
+		}
 	}
 
 	tx, err := s.db.BeginTxx(ctx, nil)

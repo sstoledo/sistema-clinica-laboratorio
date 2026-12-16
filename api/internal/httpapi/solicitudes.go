@@ -147,6 +147,9 @@ func (a *API) handleChangeSolicitudEstado(w http.ResponseWriter, r *http.Request
 	case errors.Is(err, store.ErrInvalidTransition):
 		writeError(w, http.StatusConflict, "invalid_transition", "Ese cambio de estado no está permitido desde el estado actual")
 		return
+	case errors.Is(err, store.ErrResultNotValidated):
+		writeError(w, http.StatusConflict, "result_not_validated", err.Error())
+		return
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "update_failed", err.Error())
 		return

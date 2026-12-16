@@ -108,6 +108,12 @@ func TestSolicitudStateMachine(t *testing.T) {
 	if _, _, err := st.CreateResultado(ctx, solicitud.ID, "user-laboratorio", `{"hemoglobin":13.5}`, ""); err != nil {
 		t.Fatalf("record result: %v", err)
 	}
+	if _, err := st.ChangeSolicitudEstado(ctx, solicitud.ID, EstadoEntregada, "user-laboratorio"); !errors.Is(err, ErrResultNotValidated) {
+		t.Fatalf("deliver before validation error = %v, want ErrResultNotValidated", err)
+	}
+	if _, err := st.ValidateResultado(ctx, solicitud.ID, "user-medico"); err != nil {
+		t.Fatalf("validate result: %v", err)
+	}
 	if _, err := st.ChangeSolicitudEstado(ctx, solicitud.ID, EstadoEntregada, "user-laboratorio"); err != nil {
 		t.Fatalf("transition to delivered: %v", err)
 	}

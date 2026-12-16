@@ -132,6 +132,8 @@
       return []
     }
   })
+
+  const motivoRequerido = $derived(decision === 'observed' || decision === 'rejected')
 </script>
 
 {#if cargando}
@@ -201,7 +203,7 @@
           <button class="btn primary" onclick={() => mover('in_progress', 'en ejecución')} disabled={ocupado}>
             Iniciar ejecución del examen
           </button>
-        {:else if solicitud.estado === 'result_recorded'}
+        {:else if solicitud.estado === 'result_recorded' && resultado?.validado_en}
           <button class="btn ok" onclick={() => mover('delivered', 'entregada')} disabled={ocupado}>
             Registrar entrega al paciente
           </button>
@@ -221,7 +223,7 @@
       <div class="card-head">
         <div>
           <h2>Decisión de aprobación</h2>
-          <p>Observar o rechazar exige un motivo: es lo que alimenta el indicador de retrabajo.</p>
+          <p>{motivoRequerido ? 'Seleccione el motivo obligatorio para esta decisión.' : 'El motivo es opcional al aprobar.'}</p>
         </div>
       </div>
       <div class="form-grid">
@@ -234,8 +236,15 @@
           </select>
         </label>
         <label class="field">
-          <span>Motivo (código)</span>
-          <input bind:value={motivo} placeholder="ej. muestra_insuficiente" />
+          <span>Motivo {motivoRequerido ? '(obligatorio)' : '(opcional)'}</span>
+          <select bind:value={motivo} required={motivoRequerido}>
+            <option value="">Sin motivo específico</option>
+            <option value="datos_incompletos">Datos incompletos</option>
+            <option value="duplicate">Duplicado</option>
+            <option value="muestra_insuficiente">Muestra insuficiente</option>
+            <option value="examen_no_corresponde">El examen no corresponde</option>
+            <option value="prioridad_incorrecta">Prioridad incorrecta</option>
+          </select>
         </label>
         <label class="field">
           <span>Comentario</span>

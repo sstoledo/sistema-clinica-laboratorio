@@ -132,3 +132,38 @@ func TestSeedIsIdempotent(t *testing.T) {
 		t.Fatalf("users = %d, want 4", users)
 	}
 }
+
+// TestHistoricalTimelineReconstructsMilestones pins the AS-IS migration trail.
+// HIST-20260401-002 must show creation, approval, result, validation and migration,
+// not only the final migrated snapshot.
+func TestHistoricalTimelineReconstructsMilestones(t *testing.T) {
+	ctx := context.Background()
+	st := newTestStore(t)
+
+	timeline, err := st.Timeline(ctx, "solicitud", "hist-sol-002")
+	if err != nil {
+		t.Fatalf("load historical timeline: %v", err)
+	}
+
+	seen := map[string]bool{}
+	for _, event := range timeline {
+		seen[event.Accion] = true
+	}
+	for _, action := range []string{"created", "state_changed", "decision", "result_recorded", "result_validated", "migrated"} {
+		if !seen[action] {
+			t.Errorf("HIST-20260401-002 timeline missing %q: %+v", action, timeline)
+		}
+	}
+
+	// Running seed again must repair rather than duplicate or leave the timeline stale.
+	if err := st.Seed(); err != nil {
+		t.Fatalf("reseed store: %v", err)
+	}
+	timelineAgain, err := st.Timeline(ctx, "solicitud", "hist-sol-002")
+	if err != nil {
+		t.Fatalf("reload historical timeline: %v", err)
+	}
+	if len(timelineAgain) != len(timeline) {
+		t.Fatalf("timeline length after repair = %d, want %d", len(timelineAgain), len(timeline))
+	}
+}

@@ -1,6 +1,6 @@
 # Sistema de gestión de exámenes de laboratorio — Clínica San Pedro
 
-Aplicación web para digitalizar el proceso de solicitud, ejecución y entrega de exámenes de laboratorio. Registra la trazabilidad completa y calcula indicadores de desempeño (línea base vs. meta vs. valor calculado) a partir de los propios registros, incluyendo un escenario TO-BE simulado y determinista para demostrar la mejora del proceso.
+Aplicación web para digitalizar el proceso de solicitud, ejecución y entrega de exámenes de laboratorio. Registra la trazabilidad completa y calcula indicadores de desempeño (línea base vs. meta vs. valor calculado) a partir de los propios registros, incluyendo un escenario del proceso mejorado, simulado y determinista, para demostrar la mejora del proceso.
 
 ## Módulos
 
@@ -11,7 +11,7 @@ Aplicación web para digitalizar el proceso de solicitud, ejecución y entrega d
 - Aprobaciones (aprobar / observar / rechazar)
 - Resultados y validación
 - Indicadores, reportes y panel de control
-- Simulador de escenario TO-BE (aislado de los datos reales)
+- Simulador de mejoras (escenario del proceso mejorado, aislado de los datos reales)
 
 ## Stack
 
@@ -96,5 +96,5 @@ go test ./...
 
 ## Notas
 
-- El escenario simulado (`Simulador TO-BE`) genera datos etiquetados `simulated` con semilla fija; no modifica los datos reales y la bandeja/reportes reales lo excluyen.
+- El escenario simulado (`Simulador de mejoras`) genera datos etiquetados `simulated` con semilla fija; no modifica los datos reales y la bandeja/reportes reales lo excluyen. Para un recorrido guiado de demostración, ver `Guion de Demostración.md`.
 - El estado del flujo de la solicitud es: `pending → in_review → approved|observed|rejected → in_progress → result_recorded → delivered` (y `cancelled` donde aplica).

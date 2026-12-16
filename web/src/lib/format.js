@@ -46,6 +46,38 @@ export const actividadTone = (estado) => TONOS_ACTIVIDAD[estado] ?? 'neutral'
 export const prioridadLabel = (p) => (p === 'urgent' ? 'Urgente' : 'Rutina')
 export const prioridadTone = (p) => (p === 'urgent' ? 'danger' : 'neutral')
 
+// Los roles se guardan con claves técnicas porque el simulador las usa para
+// encontrar al médico y al laboratorista; aquí se convierten en texto visible.
+const ROLES = {
+  direccion: 'Dirección',
+  medico: 'Médico',
+  laboratorio: 'Laboratorio',
+  recepcion: 'Recepción',
+  'role-direccion': 'Dirección',
+  'role-medico': 'Médico',
+  'role-laboratorio': 'Laboratorio',
+  'role-recepcion': 'Recepción',
+}
+export const rolLabel = (rol) => ROLES[rol] ?? rol
+
+const TIPOS_NOTIFICACION = {
+  result_ready: 'Resultado disponible',
+}
+export const tipoNotificacionLabel = (tipo) => TIPOS_NOTIFICACION[tipo] ?? tipo
+
+// Se mantienen ambos códigos: los históricos ya usan español y los escenarios
+// generados antes de la traducción todavía pueden traer los códigos viejos.
+const MOTIVOS = {
+  incomplete_data: 'Datos incompletos',
+  datos_incompletos: 'Datos incompletos',
+  duplicate: 'Duplicado',
+  duplicado: 'Duplicado',
+  examen_no_corresponde: 'Examen no corresponde',
+  prioridad_incorrecta: 'Prioridad incorrecta',
+  muestra_insuficiente: 'Muestra insuficiente',
+}
+export const motivoLabel = (motivo) => MOTIVOS[motivo] ?? motivo
+
 const fechaHora = new Intl.DateTimeFormat('es-PE', {
   day: '2-digit',
   month: 'short',

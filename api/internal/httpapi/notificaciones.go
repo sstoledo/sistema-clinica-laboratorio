@@ -18,7 +18,7 @@ func (a *API) handleListNotificaciones(w http.ResponseWriter, r *http.Request) {
 		escenario = "real"
 	}
 	if escenario != "real" && escenario != "simulated" {
-		writeError(w, http.StatusBadRequest, "invalid_scenario", "escenario must be real or simulated")
+		writeError(w, http.StatusBadRequest, "invalid_scenario", "El escenario debe ser real o simulado")
 		return
 	}
 
@@ -43,7 +43,7 @@ func (a *API) handleListNotificaciones(w http.ResponseWriter, r *http.Request) {
 func (a *API) handleMarkNotificacionLeida(w http.ResponseWriter, r *http.Request) {
 	notificacion, err := a.Store.MarkNotificacionLeida(r.Context(), r.PathValue("id"), actorID(r))
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "notification does not exist for this user")
+		writeError(w, http.StatusNotFound, "not_found", "La notificación no existe para este usuario")
 		return
 	}
 	if err != nil {

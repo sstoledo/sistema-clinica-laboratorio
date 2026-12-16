@@ -3,7 +3,7 @@
   import { can } from '../lib/session.svelte.js'
   import { navigate } from '../lib/router.svelte.js'
   import { notify, fail } from '../lib/toast.svelte.js'
-  import { estadoLabel, estadoTone, fecha, prioridadLabel, prioridadTone } from '../lib/format.js'
+  import { estadoLabel, estadoTone, fecha, prioridadLabel, prioridadTone, motivoLabel } from '../lib/format.js'
   import Badge from '../lib/components/Badge.svelte'
   import Timeline from '../lib/components/Timeline.svelte'
 
@@ -360,7 +360,7 @@
                   <td>
                     <Badge label={estadoLabel(aprobacion.decision)} tone={estadoTone(aprobacion.decision)} />
                     {#if aprobacion.motivo_codigo}
-                      <div class="tl-meta">{aprobacion.motivo_codigo}</div>
+                      <div class="tl-meta">{motivoLabel(aprobacion.motivo_codigo)}</div>
                     {/if}
                     {#if aprobacion.comentario}
                       <div class="tl-meta">{aprobacion.comentario}</div>

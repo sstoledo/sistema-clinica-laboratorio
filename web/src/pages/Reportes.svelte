@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from '../lib/api.js'
   import { fail } from '../lib/toast.svelte.js'
-  import { fechaCorta, hoyISO, inicioDeMesISO, numero } from '../lib/format.js'
+  import { estadoLabel, fechaCorta, hoyISO, inicioDeMesISO, numero } from '../lib/format.js'
   import IndicadoresTabla from '../lib/components/IndicadoresTabla.svelte'
   import Badge from '../lib/components/Badge.svelte'
 
@@ -149,7 +149,7 @@
         <tbody>
           {#each Object.entries(reporte.por_estado ?? {}) as [clave, cantidad] (clave)}
             <tr>
-              <td>{clave}</td>
+              <td>{estadoLabel(clave)}</td>
               <td class="num">{cantidad}</td>
             </tr>
           {/each}

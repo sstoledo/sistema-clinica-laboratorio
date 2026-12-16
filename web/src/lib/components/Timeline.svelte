@@ -9,6 +9,7 @@
     decision: 'Decisión registrada',
     result_recorded: 'Resultado registrado',
     result_validated: 'Resultado validado',
+    migrated: 'Registro migrado',
   }
 </script>
 

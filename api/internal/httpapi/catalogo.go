@@ -42,15 +42,15 @@ func (a *API) handleCreateSLARegla(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.TipoExamenID == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "tipo_examen_id is required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El tipo de examen es obligatorio")
 		return
 	}
 	if !store.ValidPrioridad(req.Prioridad) {
-		writeError(w, http.StatusBadRequest, "invalid_priority", "prioridad must be urgent or routine")
+		writeError(w, http.StatusBadRequest, "invalid_priority", "La prioridad debe ser urgente o rutina")
 		return
 	}
 	if req.Horas <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid_body", "horas must be greater than zero")
+		writeError(w, http.StatusBadRequest, "invalid_body", "Las horas deben ser mayores que cero")
 		return
 	}
 
@@ -60,7 +60,7 @@ func (a *API) handleCreateSLARegla(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid_exam_type", "tipo_examen_id does not match an exam type")
+		writeError(w, http.StatusBadRequest, "invalid_exam_type", "El tipo de examen no corresponde a un examen válido")
 		return
 	}
 
@@ -77,7 +77,7 @@ func (a *API) handleCreateSLARegla(w http.ResponseWriter, r *http.Request) {
 		VigenteDesde: vigente,
 	}, actorID(r))
 	if isUniqueViolation(err) {
-		writeError(w, http.StatusConflict, "duplicate_rule", "a rule for that exam, priority and effective date already exists")
+		writeError(w, http.StatusConflict, "duplicate_rule", "Ya existe una regla para ese examen, prioridad y fecha de vigencia")
 		return
 	}
 	if err != nil {

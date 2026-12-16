@@ -39,7 +39,7 @@ func insertNotificacion(ctx context.Context, ex execer, n Notificacion) error {
 		n.ID, n.SolicitudID, n.DestinatarioID, n.Canal, n.Tipo, n.EnviadaEn,
 	)
 	if err != nil {
-		return fmt.Errorf("insert notification: %w", err)
+		return fmt.Errorf("insertar notificación: %w", err)
 	}
 	return nil
 }
@@ -62,7 +62,7 @@ func (s *Store) ListNotificaciones(ctx context.Context, destinatarioID string, u
 
 	out := []Notificacion{}
 	if err := s.db.SelectContext(ctx, &out, query, destinatarioID, escenario); err != nil {
-		return nil, fmt.Errorf("list notifications: %w", err)
+		return nil, fmt.Errorf("listar notificaciones: %w", err)
 	}
 	return out, nil
 }
@@ -77,7 +77,7 @@ func (s *Store) CountNotificacionesNoLeidas(ctx context.Context, destinatarioID,
 		JOIN solicitudes s ON s.id = n.solicitud_id
 		WHERE n.destinatario_id = ? AND s.escenario = ? AND n.leida_en IS NULL`,
 		destinatarioID, escenario); err != nil {
-		return 0, fmt.Errorf("count unread notifications: %w", err)
+		return 0, fmt.Errorf("contar notificaciones sin leer: %w", err)
 	}
 	return n, nil
 }
@@ -96,7 +96,7 @@ func (s *Store) MarkNotificacionLeida(ctx context.Context, id, destinatarioID st
 		return Notificacion{}, ErrNotFound
 	}
 	if err != nil {
-		return Notificacion{}, fmt.Errorf("get notification: %w", err)
+		return Notificacion{}, fmt.Errorf("obtener notificación: %w", err)
 	}
 
 	if n.LeidaEn == nil {
@@ -104,7 +104,7 @@ func (s *Store) MarkNotificacionLeida(ctx context.Context, id, destinatarioID st
 		if _, err := s.db.ExecContext(ctx,
 			`UPDATE notificaciones SET leida_en = ? WHERE id = ?`, at, id,
 		); err != nil {
-			return Notificacion{}, fmt.Errorf("mark notification read: %w", err)
+			return Notificacion{}, fmt.Errorf("marcar notificación como leída: %w", err)
 		}
 		n.LeidaEn = &at
 	}

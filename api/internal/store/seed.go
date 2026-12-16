@@ -21,16 +21,16 @@ func (s *Store) Seed() error {
 		id, nombre, descripcion string
 		permisos                []string
 	}{
-		{"role-direccion", "direccion", "Management: indicators, reports and configuration",
+		{"role-direccion", "direccion", "Dirección: indicadores, reportes y configuración",
 			[]string{"indicadores:ver", "reportes:ver", "panel:ver", "usuarios:gestionar",
 				"procesos:gestionar", "config:gestionar", "solicitudes:ver"}},
-		{"role-medico", "medico", "Physician: creates requests and validates results",
+		{"role-medico", "medico", "Médico: crea solicitudes y valida resultados",
 			[]string{"solicitudes:crear", "solicitudes:ver", "resultados:validar",
 				"notificaciones:ver", "panel:ver", "actividades:ver"}},
-		{"role-laboratorio", "laboratorio", "Laboratory staff: approves requests and records results",
+		{"role-laboratorio", "laboratorio", "Personal de laboratorio: aprueba solicitudes y registra resultados",
 			[]string{"solicitudes:ver", "aprobaciones:crear", "resultados:registrar",
 				"actividades:gestionar", "actividades:ver", "panel:ver"}},
-		{"role-recepcion", "recepcion", "Reception: registers patients and follows up requests",
+		{"role-recepcion", "recepcion", "Recepción: registra pacientes y da seguimiento a las solicitudes",
 			[]string{"pacientes:gestionar", "solicitudes:ver", "panel:ver", "actividades:ver"}},
 	}
 
@@ -39,13 +39,13 @@ func (s *Store) Seed() error {
 			`INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES (?, ?, ?)`,
 			r.id, r.nombre, r.descripcion,
 		); err != nil {
-			return fmt.Errorf("seed role %s: %w", r.nombre, err)
+			return fmt.Errorf("sembrar rol %s: %w", r.nombre, err)
 		}
 		for _, p := range r.permisos {
 			if _, err := s.db.Exec(
 				`INSERT OR IGNORE INTO rol_permisos (rol_id, permiso) VALUES (?, ?)`, r.id, p,
 			); err != nil {
-				return fmt.Errorf("seed permission %s/%s: %w", r.nombre, p, err)
+				return fmt.Errorf("sembrar permiso %s/%s: %w", r.nombre, p, err)
 			}
 		}
 	}
@@ -55,24 +55,24 @@ func (s *Store) Seed() error {
 			(id, codigo, nombre, descripcion, clasificacion, objetivo, version, activo, creado_en)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
 		"proc-lab", "PROC-LAB",
-		"Laboratory exam request, execution and delivery",
-		"Starts when the physician requests a lab exam and ends when the result is recorded, notified and validated.",
-		"clinical",
-		"Reduce cycle time and increase on-time delivery with full traceability.",
+		"Solicitud, ejecución y entrega de exámenes de laboratorio",
+		"Inicia cuando el médico solicita un examen de laboratorio y termina cuando el resultado se registra, se notifica y se valida.",
+		"clínico",
+		"Reducir el tiempo de ciclo y aumentar la entrega a tiempo con trazabilidad completa.",
 		1, now,
 	); err != nil {
-		return fmt.Errorf("seed process: %w", err)
+		return fmt.Errorf("sembrar proceso: %w", err)
 	}
 
 	etapas := []struct {
 		id, nombre, descripcion, rol string
 		orden, sla                   int
 	}{
-		{"etapa-solicitud", "Request creation", "The physician creates the exam request.", "role-medico", 1, 0},
-		{"etapa-revision", "Review and approval", "Laboratory approves, observes or rejects the request.", "role-laboratorio", 2, 2},
-		{"etapa-ejecucion", "Execution", "Sample processing and exam execution.", "role-laboratorio", 3, 12},
-		{"etapa-registro", "Result recording", "The result is recorded and the request becomes result_recorded.", "role-laboratorio", 4, 4},
-		{"etapa-entrega", "Notification and delivery", "The physician or patient is notified and the request is delivered.", "role-recepcion", 5, 6},
+		{"etapa-solicitud", "Creación de la solicitud", "El médico crea la solicitud de examen.", "role-medico", 1, 0},
+		{"etapa-revision", "Revisión y aprobación", "Laboratorio aprueba, observa o rechaza la solicitud.", "role-laboratorio", 2, 2},
+		{"etapa-ejecucion", "Ejecución", "Procesamiento de la muestra y ejecución del examen.", "role-laboratorio", 3, 12},
+		{"etapa-registro", "Registro del resultado", "Se registra el resultado y la solicitud pasa a «Resultado registrado».", "role-laboratorio", 4, 4},
+		{"etapa-entrega", "Notificación y entrega", "Se notifica al médico o al paciente y se entrega la solicitud.", "role-recepcion", 5, 6},
 	}
 
 	for _, e := range etapas {
@@ -82,18 +82,18 @@ func (s *Store) Seed() error {
 			VALUES (?, 'proc-lab', ?, ?, ?, ?, ?)`,
 			e.id, e.orden, e.nombre, e.descripcion, e.rol, e.sla,
 		); err != nil {
-			return fmt.Errorf("seed stage %s: %w", e.nombre, err)
+			return fmt.Errorf("sembrar etapa %s: %w", e.nombre, err)
 		}
 	}
 
 	examenes := []struct {
 		id, codigo, nombre, area string
 	}{
-		{"exam-hemograma", "HEM-01", "Complete blood count", "Hematology"},
-		{"exam-glucosa", "GLU-01", "Fasting glucose", "Biochemistry"},
-		{"exam-perfil", "PER-01", "Lipid panel", "Biochemistry"},
-		{"exam-orina", "ORI-01", "Urinalysis", "Clinical analysis"},
-		{"exam-urocultivo", "CUL-01", "Urine culture", "Microbiology"},
+		{"exam-hemograma", "HEM-01", "Hemograma completo", "Hematología"},
+		{"exam-glucosa", "GLU-01", "Glucosa en ayunas", "Bioquímica"},
+		{"exam-perfil", "PER-01", "Perfil lipídico", "Bioquímica"},
+		{"exam-orina", "ORI-01", "Examen general de orina", "Análisis clínico"},
+		{"exam-urocultivo", "CUL-01", "Urocultivo", "Microbiología"},
 	}
 
 	for _, e := range examenes {
@@ -102,7 +102,7 @@ func (s *Store) Seed() error {
 			VALUES (?, ?, ?, ?, 1, ?)`,
 			e.id, e.codigo, e.nombre, e.area, now,
 		); err != nil {
-			return fmt.Errorf("seed exam type %s: %w", e.codigo, err)
+			return fmt.Errorf("sembrar tipo de examen %s: %w", e.codigo, err)
 		}
 
 		// Initial SLA policy: urgent 4h, routine 24h, effective since the
@@ -121,7 +121,7 @@ func (s *Store) Seed() error {
 				VALUES (?, ?, ?, ?, '2020-01-01T00:00:00Z', ?)`,
 				r.id, e.id, r.prioridad, r.horas, now,
 			); err != nil {
-				return fmt.Errorf("seed sla rule %s: %w", r.id, err)
+				return fmt.Errorf("sembrar regla de SLA %s: %w", r.id, err)
 			}
 		}
 	}
@@ -133,18 +133,18 @@ func (s *Store) Seed() error {
 		indicador, nombre, unidad, sentido, fuente string
 		base, meta                                 float64
 	}{
-		{"ciclo_horas", "Average cycle time", "hours", "lower_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 48, 24},
-		{"cumplimiento_pct", "On-time completion", "%", "higher_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 60, 90},
-		{"duplicados_pct", "Lost or duplicated requests", "%", "lower_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 15, 2},
-		{"notificacion_pct", "Results notified on time", "%", "higher_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 50, 95},
-		{"urgentes_pct", "Urgent exams served on time", "%", "higher_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 40, 95},
-		{"retrabajo_pct", "Rework from recording errors", "%", "lower_is_better",
-			"Definicion del Proceso y Mejora S7-S8", 10, 2},
+		{"ciclo_horas", "Tiempo promedio de ciclo", "horas", "lower_is_better",
+			"Definición del Proceso y Mejora S7-S8", 48, 24},
+		{"cumplimiento_pct", "Cumplimiento dentro del plazo", "%", "higher_is_better",
+			"Definición del Proceso y Mejora S7-S8", 60, 90},
+		{"duplicados_pct", "Solicitudes perdidas o duplicadas", "%", "lower_is_better",
+			"Definición del Proceso y Mejora S7-S8", 15, 2},
+		{"notificacion_pct", "Resultados notificados a tiempo", "%", "higher_is_better",
+			"Definición del Proceso y Mejora S7-S8", 50, 95},
+		{"urgentes_pct", "Exámenes urgentes atendidos a tiempo", "%", "higher_is_better",
+			"Definición del Proceso y Mejora S7-S8", 40, 95},
+		{"retrabajo_pct", "Retrabajo por errores de registro", "%", "lower_is_better",
+			"Definición del Proceso y Mejora S7-S8", 10, 2},
 	}
 
 	for _, r := range referencia {
@@ -154,7 +154,7 @@ func (s *Store) Seed() error {
 			VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			r.indicador, r.nombre, r.unidad, r.base, r.meta, r.sentido, r.fuente,
 		); err != nil {
-			return fmt.Errorf("seed reference %s: %w", r.indicador, err)
+			return fmt.Errorf("sembrar referencia %s: %w", r.indicador, err)
 		}
 	}
 
@@ -170,7 +170,7 @@ func (s *Store) Seed() error {
 			INSERT OR IGNORE INTO config (clave, valor, actualizado_en) VALUES (?, ?, ?)`,
 			k, v, now,
 		); err != nil {
-			return fmt.Errorf("seed config %s: %w", k, err)
+			return fmt.Errorf("sembrar configuración %s: %w", k, err)
 		}
 	}
 
@@ -180,7 +180,12 @@ func (s *Store) Seed() error {
 	// Historical (AS-IS) records: a migrated snapshot of the manual process so
 	// the "real" report has a baseline period to compare against the TO-BE
 	// simulation. Idempotent and isolated from the simulated scenario.
-	return s.seedHistoricalData()
+	if err := s.seedHistoricalData(); err != nil {
+		return err
+	}
+	// Databases created by an earlier build keep their rows; normalise the
+	// visible catalogue text to Spanish without deleting or replacing them.
+	return s.traducirTextosVisibles()
 }
 
 // bootstrapUsers creates one demo user per role when the table is empty, so the
@@ -188,7 +193,7 @@ func (s *Store) Seed() error {
 func (s *Store) bootstrapUsers(now string) error {
 	var count int
 	if err := s.db.Get(&count, `SELECT COUNT(*) FROM usuarios`); err != nil {
-		return fmt.Errorf("count users: %w", err)
+		return fmt.Errorf("contar usuarios: %w", err)
 	}
 	if count > 0 {
 		return nil
@@ -204,8 +209,8 @@ func (s *Store) bootstrapUsers(now string) error {
 	}{
 		{"user-direccion", "Ana Torres", "direccion@clinica.test", "role-direccion"},
 		{"user-medico", "Dr. Luis Ramos", "medico@clinica.test", "role-medico"},
-		{"user-laboratorio", "Carla Mendez", "laboratorio@clinica.test", "role-laboratorio"},
-		{"user-recepcion", "Jorge Pena", "recepcion@clinica.test", "role-recepcion"},
+		{"user-laboratorio", "Carla Méndez", "laboratorio@clinica.test", "role-laboratorio"},
+		{"user-recepcion", "Jorge Peña", "recepcion@clinica.test", "role-recepcion"},
 	}
 
 	for _, u := range users {
@@ -214,7 +219,7 @@ func (s *Store) bootstrapUsers(now string) error {
 			VALUES (?, ?, ?, ?, ?, 1, ?)`,
 			u.id, u.nombre, u.email, hash, u.rol, now,
 		); err != nil {
-			return fmt.Errorf("bootstrap user %s: %w", u.email, err)
+			return fmt.Errorf("crear usuario inicial %s: %w", u.email, err)
 		}
 	}
 	return nil

@@ -41,11 +41,11 @@ func (a *API) handleLogin(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_body", "expected a JSON body with email and password")
+		writeError(w, http.StatusBadRequest, "invalid_body", "Se esperaba un cuerpo JSON con correo y contraseña")
 		return
 	}
 	if req.Email == "" || req.Password == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "email and password are required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El correo y la contraseña son obligatorios")
 		return
 	}
 
@@ -53,10 +53,10 @@ func (a *API) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		// Same message for unknown user and wrong password.
-		writeError(w, http.StatusUnauthorized, "invalid_credentials", "email or password is incorrect")
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "El correo o la contraseña son incorrectos")
 		return
 	case errors.Is(err, auth.ErrInactive):
-		writeError(w, http.StatusForbidden, "inactive_account", "this account is disabled")
+		writeError(w, http.StatusForbidden, "inactive_account", "Esta cuenta está deshabilitada")
 		return
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "login_failed", err.Error())
@@ -84,7 +84,7 @@ func (a *API) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (a *API) handleMe(w http.ResponseWriter, r *http.Request) {
 	session, ok := sessionFrom(r.Context())
 	if !ok {
-		writeError(w, http.StatusUnauthorized, "unauthorized", "authentication required")
+		writeError(w, http.StatusUnauthorized, "unauthorized", "Se requiere autenticación")
 		return
 	}
 	writeJSON(w, http.StatusOK, toUserResponse(session))

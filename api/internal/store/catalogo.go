@@ -47,7 +47,7 @@ func (s *Store) ListTiposExamen(ctx context.Context) ([]TipoExamen, error) {
 	var out []TipoExamen
 	if err := s.db.SelectContext(ctx, &out,
 		`SELECT id, codigo, nombre, area, activo FROM tipos_examen ORDER BY codigo`); err != nil {
-		return nil, fmt.Errorf("list exam types: %w", err)
+		return nil, fmt.Errorf("listar tipos de examen: %w", err)
 	}
 	return out, nil
 }
@@ -67,7 +67,7 @@ func (s *Store) ResolveSLA(ctx context.Context, tipoExamenID, prioridad string, 
 		return SLARegla{}, ErrNotFound
 	}
 	if err != nil {
-		return SLARegla{}, fmt.Errorf("resolve sla: %w", err)
+		return SLARegla{}, fmt.Errorf("resolver SLA: %w", err)
 	}
 	return r, nil
 }
@@ -89,7 +89,7 @@ func (s *Store) ListSLAReglas(ctx context.Context, tipoExamenID string) ([]SLARe
 
 	var out []SLARegla
 	if err := s.db.SelectContext(ctx, &out, query, args...); err != nil {
-		return nil, fmt.Errorf("list sla rules: %w", err)
+		return nil, fmt.Errorf("listar reglas de SLA: %w", err)
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -122,7 +122,7 @@ func (s *Store) CreateSLARegla(ctx context.Context, r SLARegla, actorID string) 
 		VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		r.ID, r.TipoExamenID, r.Prioridad, r.Horas, r.VigenteDesde, r.CreadoPor, r.CreadoEn,
 	); err != nil {
-		return SLARegla{}, fmt.Errorf("insert sla rule: %w", err)
+		return SLARegla{}, fmt.Errorf("insertar regla de SLA: %w", err)
 	}
 
 	if err := s.LogEvento(ctx, Evento{
@@ -138,7 +138,7 @@ func (s *Store) CreateSLARegla(ctx context.Context, r SLARegla, actorID string) 
 func (s *Store) TipoExamenExists(ctx context.Context, id string) (bool, error) {
 	var n int
 	if err := s.db.GetContext(ctx, &n, `SELECT COUNT(*) FROM tipos_examen WHERE id = ?`, id); err != nil {
-		return false, fmt.Errorf("check exam type: %w", err)
+		return false, fmt.Errorf("verificar tipo de examen: %w", err)
 	}
 	return n > 0, nil
 }

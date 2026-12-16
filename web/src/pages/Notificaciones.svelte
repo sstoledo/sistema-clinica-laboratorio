@@ -3,7 +3,7 @@
   import { api } from '../lib/api.js'
   import { navigate } from '../lib/router.svelte.js'
   import { notify, fail } from '../lib/toast.svelte.js'
-  import { fecha } from '../lib/format.js'
+  import { fecha, tipoNotificacionLabel } from '../lib/format.js'
 
   let notificaciones = $state([])
   let noLeidas = $state(0)
@@ -93,7 +93,7 @@
         {#each notificaciones as notificacion (notificacion.id)}
           <tr>
             <td class="mono">{notificacion.solicitud_codigo}</td>
-            <td>{notificacion.tipo}</td>
+            <td>{tipoNotificacionLabel(notificacion.tipo)}</td>
             <td class="muted small">{fecha(notificacion.enviada_en)}</td>
             <td>
               {#if notificacion.leida_en}

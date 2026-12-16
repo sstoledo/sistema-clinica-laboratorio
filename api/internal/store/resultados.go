@@ -39,7 +39,7 @@ func (s *Store) GetResultado(ctx context.Context, solicitudID string) (Resultado
 		return Resultado{}, ErrNotFound
 	}
 	if err != nil {
-		return Resultado{}, fmt.Errorf("get result: %w", err)
+		return Resultado{}, fmt.Errorf("obtener resultado: %w", err)
 	}
 	return out, nil
 }
@@ -62,7 +62,7 @@ func (s *Store) CreateResultado(ctx context.Context, solicitudID, laboratoristaI
 
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
-		return Resultado{}, Solicitud{}, fmt.Errorf("begin result: %w", err)
+		return Resultado{}, Solicitud{}, fmt.Errorf("iniciar resultado: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -80,7 +80,7 @@ func (s *Store) CreateResultado(ctx context.Context, solicitudID, laboratoristaI
 		resultado.ID, resultado.SolicitudID, resultado.LaboratoristaID,
 		resultado.Valores, resultado.Observacion, resultado.RegistradoEn,
 	); err != nil {
-		return Resultado{}, Solicitud{}, fmt.Errorf("insert result: %w", err)
+		return Resultado{}, Solicitud{}, fmt.Errorf("insertar resultado: %w", err)
 	}
 
 	if err := applySolicitudState(ctx, tx, solicitudID, EstadoResultado, resultado.RegistradoEn); err != nil {
@@ -108,7 +108,7 @@ func (s *Store) CreateResultado(ctx context.Context, solicitudID, laboratoristaI
 	}
 
 	if err := tx.Commit(); err != nil {
-		return Resultado{}, Solicitud{}, fmt.Errorf("commit result: %w", err)
+		return Resultado{}, Solicitud{}, fmt.Errorf("confirmar resultado: %w", err)
 	}
 
 	saved, err := s.GetResultado(ctx, solicitudID)
@@ -134,7 +134,7 @@ func (s *Store) ValidateResultado(ctx context.Context, solicitudID, validadorID 
 		UPDATE resultados
 		SET validado_por = COALESCE(validado_por, ?), validado_en = COALESCE(validado_en, ?)
 		WHERE solicitud_id = ?`, validadorID, at, solicitudID); err != nil {
-		return Resultado{}, fmt.Errorf("validate result: %w", err)
+		return Resultado{}, fmt.Errorf("validar resultado: %w", err)
 	}
 
 	if err := s.LogEvento(ctx, Evento{

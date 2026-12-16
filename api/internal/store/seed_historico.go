@@ -1,4 +1,4 @@
-﻿package store
+package store
 
 import (
 	"fmt"
@@ -15,7 +15,7 @@ func (s *Store) seedHistoricalData() error {
 	// was already loaded.
 	var n int
 	if err := s.db.Get(&n, `SELECT COUNT(*) FROM solicitudes WHERE id = 'hist-sol-001'`); err != nil {
-		return fmt.Errorf("check historical seed: %w", err)
+		return fmt.Errorf("verificar semilla histórica: %w", err)
 	}
 	if n > 0 {
 		return nil
@@ -40,7 +40,7 @@ func (s *Store) seedHistoricalData() error {
 			VALUES (?, ?, ?, ?, ?, ?)`,
 			p.id, p.doc, p.nombre, p.tel, p.nacido, creadoEn,
 		); err != nil {
-			return fmt.Errorf("seed historical patient %s: %w", p.id, err)
+			return fmt.Errorf("sembrar paciente histórico %s: %w", p.id, err)
 		}
 	}
 
@@ -150,7 +150,7 @@ func (s *Store) seedHistoricalData() error {
 			r.obs, r.sla, r.reglaID, r.repeticionDe,
 			r.solicitud, r.aprobacion, r.resultado, r.entrega, r.solicitud,
 		); err != nil {
-			return fmt.Errorf("seed historical solicitud %s: %w", r.id, err)
+			return fmt.Errorf("sembrar solicitud histórica %s: %w", r.id, err)
 		}
 	}
 
@@ -183,7 +183,7 @@ func (s *Store) seedHistoricalData() error {
 			VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			a.id, a.sol, laboratorio, a.decision, a.motivo, a.comentario, a.at,
 		); err != nil {
-			return fmt.Errorf("seed historical approval %s: %w", a.id, err)
+			return fmt.Errorf("sembrar aprobación histórica %s: %w", a.id, err)
 		}
 	}
 
@@ -214,9 +214,9 @@ func (s *Store) seedHistoricalData() error {
 		if _, err := s.db.Exec(`
 			INSERT OR IGNORE INTO resultados (id, solicitud_id, laboratorista_id, valores, observacion, registrado_en, validado_por, validado_en)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.id, r.sol, laboratorio, `{"resultado":"registrado (migrado historico)"}`, "Registro migrado del histórico manual", r.registrado, valPor, valEn,
+			r.id, r.sol, laboratorio, `{"resultado":"registrado (migrado histórico)"}`, "Registro migrado del histórico manual", r.registrado, valPor, valEn,
 		); err != nil {
-			return fmt.Errorf("seed historical result %s: %w", r.id, err)
+			return fmt.Errorf("sembrar resultado histórico %s: %w", r.id, err)
 		}
 	}
 
@@ -246,7 +246,7 @@ func (s *Store) seedHistoricalData() error {
 			VALUES (?, ?, ?, 'app', 'result_ready', ?, ?)`,
 			n.id, n.sol, medico, n.enviada, n.enviada,
 		); err != nil {
-			return fmt.Errorf("seed historical notification %s: %w", n.id, err)
+			return fmt.Errorf("sembrar notificación histórica %s: %w", n.id, err)
 		}
 	}
 
@@ -254,14 +254,12 @@ func (s *Store) seedHistoricalData() error {
 	for i, r := range sols {
 		if _, err := s.db.Exec(`
 			INSERT OR IGNORE INTO eventos (id, entidad, entidad_id, accion, actor_id, estado_anterior, estado_nuevo, detalle, creado_en)
-			VALUES (?, 'solicitud', ?, 'migrated', ?, NULL, ?, 'Registro migrado del histórico manual (AS-IS)', ?)`,
+			VALUES (?, 'solicitud', ?, 'migrated', ?, NULL, ?, 'Registro migrado del histórico manual (situación actual)', ?)`,
 			fmt.Sprintf("hist-ev-%03d", i+1), r.id, medico, r.estado, *r.solicitud,
 		); err != nil {
-			return fmt.Errorf("seed historical event %s: %w", r.id, err)
+			return fmt.Errorf("sembrar evento histórico %s: %w", r.id, err)
 		}
 	}
 
 	return nil
 }
-
-

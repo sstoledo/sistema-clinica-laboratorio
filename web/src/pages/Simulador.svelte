@@ -44,7 +44,7 @@
 <div class="card">
   <div class="card-head">
     <div>
-      <h2>Generar escenario TO-BE</h2>
+      <h2>Generar escenario del proceso mejorado</h2>
       <p>
         El sistema genera la operación que tendría el proceso rediseñado y la mide con el mismo motor
         que mide la realidad. La semilla fija hace el resultado repetible: la misma semilla produce
@@ -76,7 +76,7 @@
   </div>
 
   <div class="alert info" style="margin-top: 14px">
-    El escenario generado se etiqueta como <strong>simulated</strong> y se reemplaza por completo
+    El escenario generado se etiqueta como <strong>simulado</strong> y se reemplaza por completo
     cada vez que se vuelve a generar. Las solicitudes reales no se tocan: el reporte real jamás lo
     incluye.
   </div>
@@ -121,7 +121,7 @@
         <p>
           Semilla {resultado.resumen.semilla} ·
           {fechaCorta(resultado.resumen.desde)} — {fechaCorta(resultado.resumen.hasta)} ·
-          escenario {resultado.resumen.escenario}
+          escenario {resultado.resumen.escenario === 'simulated' ? 'simulado' : 'real'}
         </p>
       </div>
       <div class="row">

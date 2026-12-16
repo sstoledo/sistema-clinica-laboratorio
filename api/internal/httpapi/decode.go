@@ -18,7 +18,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 		return err
 	}
 	if dec.More() {
-		return errors.New("unexpected trailing data in body")
+		return errors.New("Datos adicionales inesperados en el cuerpo de la solicitud")
 	}
 	return nil
 }
@@ -42,7 +42,7 @@ func parseFecha(raw string) (string, error) {
 	}
 	t, err := time.Parse("2006-01-02", raw)
 	if err != nil {
-		return "", errors.New("expected a date (YYYY-MM-DD) or an RFC 3339 timestamp")
+		return "", errors.New("Se esperaba una fecha (AAAA-MM-DD) o una marca de tiempo RFC 3339")
 	}
 	return t.UTC().Format(time.RFC3339), nil
 }

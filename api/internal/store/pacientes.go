@@ -34,7 +34,7 @@ func (s *Store) ListPacientes(ctx context.Context, query string) ([]Paciente, er
 	sqlQuery += ` ORDER BY nombre LIMIT 200`
 
 	if err := s.db.SelectContext(ctx, &rows, sqlQuery, args...); err != nil {
-		return nil, fmt.Errorf("list patients: %w", err)
+		return nil, fmt.Errorf("listar pacientes: %w", err)
 	}
 	return rows, nil
 }
@@ -49,7 +49,7 @@ func (s *Store) GetPaciente(ctx context.Context, id string) (Paciente, error) {
 		return Paciente{}, ErrNotFound
 	}
 	if err != nil {
-		return Paciente{}, fmt.Errorf("get patient: %w", err)
+		return Paciente{}, fmt.Errorf("obtener paciente: %w", err)
 	}
 	return p, nil
 }
@@ -65,7 +65,7 @@ func (s *Store) CreatePaciente(ctx context.Context, p Paciente) (Paciente, error
 		VALUES (?, ?, ?, ?, ?, ?)`,
 		p.ID, p.Documento, p.Nombre, p.FechaNacimiento, p.Telefono, p.CreadoEn,
 	); err != nil {
-		return Paciente{}, fmt.Errorf("insert patient: %w", err)
+		return Paciente{}, fmt.Errorf("insertar paciente: %w", err)
 	}
 	return p, nil
 }
@@ -74,7 +74,7 @@ func (s *Store) CreatePaciente(ctx context.Context, p Paciente) (Paciente, error
 func (s *Store) PacienteExists(ctx context.Context, id string) (bool, error) {
 	var n int
 	if err := s.db.GetContext(ctx, &n, `SELECT COUNT(*) FROM pacientes WHERE id = ?`, id); err != nil {
-		return false, fmt.Errorf("check patient: %w", err)
+		return false, fmt.Errorf("verificar paciente: %w", err)
 	}
 	return n > 0, nil
 }

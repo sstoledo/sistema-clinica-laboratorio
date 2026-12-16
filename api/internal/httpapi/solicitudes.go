@@ -56,7 +56,7 @@ func (a *API) handleGetSolicitud(w http.ResponseWriter, r *http.Request) {
 
 	solicitud, err := a.Store.GetSolicitud(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "request does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "La solicitud no existe")
 		return
 	}
 	if err != nil {
@@ -91,11 +91,11 @@ func (a *API) handleCreateSolicitud(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.PacienteID == "" || req.TipoExamenID == "" || req.Prioridad == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "paciente_id, tipo_examen_id and prioridad are required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El paciente, el tipo de examen y la prioridad son obligatorios")
 		return
 	}
 	if !store.ValidPrioridad(req.Prioridad) {
-		writeError(w, http.StatusBadRequest, "invalid_priority", "prioridad must be urgent or routine")
+		writeError(w, http.StatusBadRequest, "invalid_priority", "La prioridad debe ser urgente o rutina")
 		return
 	}
 
@@ -113,10 +113,10 @@ func (a *API) handleCreateSolicitud(w http.ResponseWriter, r *http.Request) {
 	created, err := a.Store.CreateSolicitud(r.Context(), in, actorID(r))
 	switch {
 	case errors.Is(err, store.ErrNoSLA):
-		writeError(w, http.StatusConflict, "no_sla_rule", "no SLA policy is in force for that exam type and priority")
+		writeError(w, http.StatusConflict, "no_sla_rule", "No hay una política de SLA vigente para ese tipo de examen y prioridad")
 		return
 	case errors.Is(err, store.ErrNotFound):
-		writeError(w, http.StatusBadRequest, "invalid_reference", "paciente_id or tipo_examen_id does not exist")
+		writeError(w, http.StatusBadRequest, "invalid_reference", "El paciente o el tipo de examen no existe")
 		return
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "create_failed", err.Error())
@@ -135,17 +135,17 @@ func (a *API) handleChangeSolicitudEstado(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if !store.ValidSolicitudEstado(req.Estado) {
-		writeError(w, http.StatusBadRequest, "invalid_state", "unknown request state: "+req.Estado)
+		writeError(w, http.StatusBadRequest, "invalid_state", "Estado de solicitud desconocido: "+req.Estado)
 		return
 	}
 
 	updated, err := a.Store.ChangeSolicitudEstado(r.Context(), id, req.Estado, actorID(r))
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		writeError(w, http.StatusNotFound, "not_found", "request does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "La solicitud no existe")
 		return
 	case errors.Is(err, store.ErrInvalidTransition):
-		writeError(w, http.StatusConflict, "invalid_transition", "that state change is not allowed from the current state")
+		writeError(w, http.StatusConflict, "invalid_transition", "Ese cambio de estado no está permitido desde el estado actual")
 		return
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "update_failed", err.Error())
@@ -164,7 +164,7 @@ func (a *API) handleDecideSolicitud(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !store.ValidDecision(req.Decision) {
-		writeError(w, http.StatusBadRequest, "invalid_decision", "decision must be approved, observed or rejected")
+		writeError(w, http.StatusBadRequest, "invalid_decision", "La decisión debe ser aprobar, observar o rechazar")
 		return
 	}
 
@@ -172,10 +172,10 @@ func (a *API) handleDecideSolicitud(w http.ResponseWriter, r *http.Request) {
 		r.Context(), id, actorID(r), req.Decision, req.MotivoCodigo, req.Comentario)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		writeError(w, http.StatusNotFound, "not_found", "request does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "La solicitud no existe")
 		return
 	case errors.Is(err, store.ErrInvalidTransition):
-		writeError(w, http.StatusConflict, "invalid_transition", "that decision is not allowed from the current state")
+		writeError(w, http.StatusConflict, "invalid_transition", "Esa decisión no está permitida desde el estado actual")
 		return
 	case err != nil:
 		writeError(w, http.StatusBadRequest, "decision_failed", err.Error())

@@ -31,7 +31,7 @@ func Open(path string) (*Store, error) {
 	)
 	db, err := sqlx.Connect("sqlite", dsn)
 	if err != nil {
-		return nil, fmt.Errorf("open database: %w", err)
+		return nil, fmt.Errorf("abrir base de datos: %w", err)
 	}
 
 	// A single connection removes SQLITE_BUSY entirely. The workload is a
@@ -40,7 +40,7 @@ func Open(path string) (*Store, error) {
 
 	if err := db.Ping(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("ping database: %w", err)
+		return nil, fmt.Errorf("comprobar base de datos: %w", err)
 	}
 	return &Store{db: db}, nil
 }
@@ -56,11 +56,11 @@ func (s *Store) DB() *sqlx.DB { return s.db }
 func (s *Store) Migrate() error {
 	script, err := schemaFS.ReadFile("schema.sql")
 	if err != nil {
-		return fmt.Errorf("read schema: %w", err)
+		return fmt.Errorf("leer esquema: %w", err)
 	}
 	for _, stmt := range splitStatements(string(script)) {
 		if _, err := s.db.Exec(stmt); err != nil {
-			return fmt.Errorf("apply schema statement %.80q: %w", stmt, err)
+			return fmt.Errorf("aplicar sentencia del esquema %.80q: %w", stmt, err)
 		}
 	}
 	return nil

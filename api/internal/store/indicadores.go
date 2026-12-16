@@ -81,12 +81,12 @@ type Reporte struct {
 // operationalised. A defence question about "how do you measure this?" has an
 // answer in the code, not in someone's memory.
 var definiciones = map[string]string{
-	"ciclo_horas":      "Average hours between request creation and result recording, for requests with a recorded result.",
-	"cumplimiento_pct": "Percentage of recorded results completed within the SLA hours frozen at request creation.",
-	"duplicados_pct":   "Percentage of requests cancelled before approval; the digital proxy for lost or duplicated paper requests.",
-	"notificacion_pct": "Percentage of recorded results whose notification was sent within the configured limit after the result.",
-	"urgentes_pct":     "Percentage of urgent requests with a recorded result that met their frozen SLA.",
-	"retrabajo_pct":    "Percentage of requests created as a repetition of an earlier request.",
+	"ciclo_horas":      "Promedio de horas entre la creación de la solicitud y el registro del resultado, para las solicitudes con resultado registrado.",
+	"cumplimiento_pct": "Porcentaje de resultados registrados completados dentro de las horas de SLA congeladas al crear la solicitud.",
+	"duplicados_pct":   "Porcentaje de solicitudes canceladas antes de la aprobación; representación digital de solicitudes en papel perdidas o duplicadas.",
+	"notificacion_pct": "Porcentaje de resultados registrados cuya notificación se envió dentro del límite configurado después del resultado.",
+	"urgentes_pct":     "Porcentaje de solicitudes urgentes con resultado registrado que cumplieron su SLA congelada.",
+	"retrabajo_pct":    "Porcentaje de solicitudes creadas como repetición de una solicitud anterior.",
 }
 
 // ReporteDesempeno computes the whole report for a period. The "before" values
@@ -96,7 +96,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		p.Escenario = "real"
 	}
 	if p.Hasta.IsZero() || !p.Hasta.After(p.Desde) {
-		return Reporte{}, fmt.Errorf("invalid period: hasta must be after desde")
+		return Reporte{}, fmt.Errorf("período no válido: la fecha hasta debe ser posterior a la fecha desde")
 	}
 
 	desde := p.Desde.UTC().Format(time.RFC3339)
@@ -118,7 +118,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		WHERE escenario = ? AND fecha_solicitud >= ? AND fecha_solicitud < ?`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("volume: %w", err)
+		return Reporte{}, fmt.Errorf("volumen: %w", err)
 	}
 
 	// Requests with a result: the denominator of cycle time and compliance.
@@ -137,7 +137,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		  AND fecha_resultado IS NOT NULL`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("cycle time: %w", err)
+		return Reporte{}, fmt.Errorf("tiempo de ciclo: %w", err)
 	}
 
 	// Urgent requests only.
@@ -154,7 +154,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		  AND fecha_resultado IS NOT NULL AND prioridad = 'urgent'`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("urgent compliance: %w", err)
+		return Reporte{}, fmt.Errorf("cumplimiento de urgentes: %w", err)
 	}
 
 	// Rework: requests created as a repetition of another one.
@@ -169,7 +169,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		WHERE escenario = ? AND fecha_solicitud >= ? AND fecha_solicitud < ?`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("rework: %w", err)
+		return Reporte{}, fmt.Errorf("retrabajo: %w", err)
 	}
 
 	// Notification timeliness, from the notification rows themselves.
@@ -193,7 +193,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		  AND s.fecha_resultado IS NOT NULL`,
 		maxHoras, p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("notification timeliness: %w", err)
+		return Reporte{}, fmt.Errorf("oportunidad de la notificación: %w", err)
 	}
 
 	// Approval decisions of the period.
@@ -207,7 +207,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		WHERE s.escenario = ? AND a.creado_en >= ? AND a.creado_en < ?`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("approvals: %w", err)
+		return Reporte{}, fmt.Errorf("aprobaciones: %w", err)
 	}
 	if rep.Aprobaciones.Total > 0 {
 		rep.Aprobaciones.TasaObservacionPct = round1(100 * float64(rep.Aprobaciones.Observadas) / float64(rep.Aprobaciones.Total))
@@ -226,7 +226,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		  AND fecha_aprobacion IS NOT NULL`,
 		p.Escenario, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("approval time: %w", err)
+		return Reporte{}, fmt.Errorf("tiempo de aprobación: %w", err)
 	}
 	rep.Aprobaciones.TiempoPromedioHoras = round1(approvalTime.Horas)
 	rep.Aprobaciones.ConTiempoDeAprobacion = approvalTime.N
@@ -238,19 +238,19 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		WHERE escenario = ? AND fecha_solicitud >= ? AND fecha_solicitud < ?
 		GROUP BY estado`, p.Escenario, desde, hasta)
 	if err != nil {
-		return Reporte{}, fmt.Errorf("states: %w", err)
+		return Reporte{}, fmt.Errorf("estados: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var estado string
 		var n int
 		if err := rows.Scan(&estado, &n); err != nil {
-			return Reporte{}, fmt.Errorf("scan state: %w", err)
+			return Reporte{}, fmt.Errorf("leer estado: %w", err)
 		}
 		rep.PorEstado[estado] = n
 	}
 	if err := rows.Err(); err != nil {
-		return Reporte{}, fmt.Errorf("states rows: %w", err)
+		return Reporte{}, fmt.Errorf("filas de estados: %w", err)
 	}
 
 	// Per-user productivity.
@@ -270,7 +270,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 		ORDER BY resultados DESC, actividades DESC, u.nombre`,
 		p.Escenario, desde, hasta, desde, hasta,
 	); err != nil {
-		return Reporte{}, fmt.Errorf("productivity: %w", err)
+		return Reporte{}, fmt.Errorf("productividad: %w", err)
 	}
 
 	// Indicator rows: baseline and target from the reference table, value from
@@ -299,7 +299,7 @@ func (s *Store) ReporteDesempeno(ctx context.Context, p Periodo) (Reporte, error
 	if err := s.db.SelectContext(ctx, &referencias, `
 		SELECT indicador, nombre, unidad, base_valor, meta_valor, sentido, fuente
 		FROM indicadores_referencia ORDER BY indicador`); err != nil {
-		return Reporte{}, fmt.Errorf("reference indicators: %w", err)
+		return Reporte{}, fmt.Errorf("indicadores de referencia: %w", err)
 	}
 
 	rep.Indicadores = make([]IndicadorValor, 0, len(referencias))
@@ -342,7 +342,7 @@ func (s *Store) configInt(ctx context.Context, clave string, fallback int) (int,
 		return fallback, nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("read config %s: %w", clave, err)
+		return 0, fmt.Errorf("leer configuración %s: %w", clave, err)
 	}
 	var n int
 	if _, err := fmt.Sscanf(raw, "%d", &n); err != nil {

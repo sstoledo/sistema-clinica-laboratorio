@@ -49,15 +49,15 @@ func (a *API) handleCreateActividad(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Titulo == "" || req.ResponsableID == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "titulo and responsable_id are required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El título y el responsable son obligatorios")
 		return
 	}
 	if req.Estado != "" && !store.ValidActividadEstado(req.Estado) {
-		writeError(w, http.StatusBadRequest, "invalid_state", "unknown activity state: "+req.Estado)
+		writeError(w, http.StatusBadRequest, "invalid_state", "Estado de actividad desconocido: "+req.Estado)
 		return
 	}
 	if _, err := a.Store.UserByID(r.Context(), req.ResponsableID); errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusBadRequest, "invalid_responsable", "responsable_id does not match a user")
+		writeError(w, http.StatusBadRequest, "invalid_responsable", "El responsable no corresponde a un usuario válido")
 		return
 	}
 
@@ -104,13 +104,13 @@ func (a *API) handleUpdateActividadEstado(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if !store.ValidActividadEstado(req.Estado) {
-		writeError(w, http.StatusBadRequest, "invalid_state", "unknown activity state: "+req.Estado)
+		writeError(w, http.StatusBadRequest, "invalid_state", "Estado de actividad desconocido: "+req.Estado)
 		return
 	}
 
 	updated, err := a.Store.UpdateActividadEstado(r.Context(), id, req.Estado, actorID(r))
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "activity does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "La actividad no existe")
 		return
 	}
 	if err != nil {

@@ -42,7 +42,7 @@ func insertEvento(ctx context.Context, ex execer, e Evento) error {
 		e.EstadoAnterior, e.EstadoNuevo, e.Detalle, e.CreadoEn,
 	)
 	if err != nil {
-		return fmt.Errorf("insert event: %w", err)
+		return fmt.Errorf("insertar evento: %w", err)
 	}
 	return nil
 }
@@ -74,7 +74,7 @@ func (s *Store) Timeline(ctx context.Context, entidad, entidadID string) ([]Even
 		WHERE entidad = ? AND entidad_id = ?
 		ORDER BY creado_en, rowid`, entidad, entidadID)
 	if err != nil {
-		return nil, fmt.Errorf("query timeline: %w", err)
+		return nil, fmt.Errorf("consultar cronología: %w", err)
 	}
 	return out, nil
 }

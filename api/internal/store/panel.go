@@ -119,10 +119,10 @@ func (s *Store) panelAt(ctx context.Context, p Periodo, usuarioID string, now ti
 		LIMIT ?`
 	q, args, err := sqlx.In(query, at, p.Escenario, openStates, at, umbral, at, riskLimit)
 	if err != nil {
-		return Panel{}, fmt.Errorf("build risk query: %w", err)
+		return Panel{}, fmt.Errorf("construir consulta de riesgo: %w", err)
 	}
 	if err := s.db.SelectContext(ctx, &panel.EnRiesgo, s.db.Rebind(q), args...); err != nil {
-		return Panel{}, fmt.Errorf("risk list: %w", err)
+		return Panel{}, fmt.Errorf("lista de riesgo: %w", err)
 	}
 	for i := range panel.EnRiesgo {
 		row := &panel.EnRiesgo[i]
@@ -145,10 +145,10 @@ func (s *Store) panelAt(ctx context.Context, p Periodo, usuarioID string, now ti
 		at, umbral, at, p.Escenario, openStates,
 	)
 	if err != nil {
-		return Panel{}, fmt.Errorf("build backlog query: %w", err)
+		return Panel{}, fmt.Errorf("construir consulta de pendientes: %w", err)
 	}
 	if err := s.db.GetContext(ctx, &panel.Totales, s.db.Rebind(totQuery), totArgs...); err != nil {
-		return Panel{}, fmt.Errorf("backlog totals: %w", err)
+		return Panel{}, fmt.Errorf("totales de pendientes: %w", err)
 	}
 
 	// Overdue activities, soonest deadline first.
@@ -163,7 +163,7 @@ func (s *Store) panelAt(ctx context.Context, p Periodo, usuarioID string, now ti
 		ORDER BY julianday(a.fecha_limite) ASC
 		LIMIT ?`
 	if err := s.db.SelectContext(ctx, &panel.ActividadesVencidas, actQuery, at, at, riskLimit); err != nil {
-		return Panel{}, fmt.Errorf("overdue activities: %w", err)
+		return Panel{}, fmt.Errorf("actividades vencidas: %w", err)
 	}
 	for i := range panel.ActividadesVencidas {
 		panel.ActividadesVencidas[i].HorasRetraso = round1(panel.ActividadesVencidas[i].HorasRetraso)
@@ -174,7 +174,7 @@ func (s *Store) panelAt(ctx context.Context, p Periodo, usuarioID string, now ti
 		  AND a.fecha_limite IS NOT NULL
 		  AND julianday(a.fecha_limite) < julianday(?)`, at,
 	); err != nil {
-		return Panel{}, fmt.Errorf("count overdue activities: %w", err)
+		return Panel{}, fmt.Errorf("contar actividades vencidas: %w", err)
 	}
 
 	// Results awaiting the physician's validation: the bottleneck the process
@@ -185,7 +185,7 @@ func (s *Store) panelAt(ctx context.Context, p Periodo, usuarioID string, now ti
 		JOIN solicitudes s ON s.id = r.solicitud_id
 		WHERE r.validado_en IS NULL AND s.escenario = ?`, p.Escenario,
 	); err != nil {
-		return Panel{}, fmt.Errorf("count unvalidated results: %w", err)
+		return Panel{}, fmt.Errorf("contar resultados sin validar: %w", err)
 	}
 
 	// The unread badge is personal: it comes from the session user's inbox.

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from '../lib/api.js'
   import { fail } from '../lib/toast.svelte.js'
+  import { rolLabel } from '../lib/format.js'
 
   let procesos = $state([])
   let cargando = $state(true)
@@ -125,7 +126,7 @@
                               <strong>{etapa.nombre}</strong>
                               <div class="tl-meta">{etapa.descripcion}</div>
                             </td>
-                            <td class="muted small">{etapa.rol_responsable_id ?? '—'}</td>
+                            <td class="muted small">{rolLabel(etapa.rol_responsable_id ?? '') || '—'}</td>
                             <td class="num">{etapa.sla_horas ? `${etapa.sla_horas} h` : '—'}</td>
                           </tr>
                         {/each}

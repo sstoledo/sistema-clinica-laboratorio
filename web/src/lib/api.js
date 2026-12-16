@@ -14,7 +14,7 @@ async function request(path, { method = 'GET', body } = {}) {
   const data = text ? JSON.parse(text) : null
 
   if (!res.ok) {
-    const error = new Error(data?.message || `HTTP ${res.status}`)
+    const error = new Error(data?.message || `Error HTTP ${res.status}`)
     error.status = res.status
     error.code = data?.error
     throw error

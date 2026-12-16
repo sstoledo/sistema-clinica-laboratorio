@@ -31,7 +31,7 @@ func (a *API) handleCreatePaciente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Documento == "" || req.Nombre == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "documento and nombre are required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El documento y el nombre son obligatorios")
 		return
 	}
 
@@ -52,7 +52,7 @@ func (a *API) handleCreatePaciente(w http.ResponseWriter, r *http.Request) {
 
 	created, err := a.Store.CreatePaciente(r.Context(), paciente)
 	if isUniqueViolation(err) {
-		writeError(w, http.StatusConflict, "duplicate_document", "a patient with that documento already exists")
+		writeError(w, http.StatusConflict, "duplicate_document", "Ya existe un paciente con ese documento")
 		return
 	}
 	if err != nil {

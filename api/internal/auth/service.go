@@ -20,13 +20,13 @@ const CookieName = "sid"
 
 // ErrInvalidCredentials is returned for unknown email or wrong password.
 // Callers must not distinguish the two cases.
-var ErrInvalidCredentials = errors.New("invalid credentials")
+var ErrInvalidCredentials = errors.New("credenciales no válidas")
 
 // ErrInactive is returned when the account exists but is disabled.
-var ErrInactive = errors.New("inactive account")
+var ErrInactive = errors.New("cuenta desactivada")
 
 // ErrNoSession is returned when a cookie carries no live session.
-var ErrNoSession = errors.New("no session")
+var ErrNoSession = errors.New("sin sesión")
 
 // Session is an authenticated user plus the permissions of its role.
 type Session struct {

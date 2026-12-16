@@ -18,7 +18,7 @@ type resultadoRequest struct {
 func (a *API) handleGetResultado(w http.ResponseWriter, r *http.Request) {
 	resultado, err := a.Store.GetResultado(r.Context(), r.PathValue("id"))
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "no result has been recorded for this request")
+		writeError(w, http.StatusNotFound, "not_found", "No se ha registrado un resultado para esta solicitud")
 		return
 	}
 	if err != nil {
@@ -41,7 +41,7 @@ func (a *API) handleCreateResultado(w http.ResponseWriter, r *http.Request) {
 	if len(req.Valores) > 0 {
 		trimmed := bytes.TrimSpace(req.Valores)
 		if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
-			writeError(w, http.StatusBadRequest, "invalid_body", "valores must be a JSON object")
+			writeError(w, http.StatusBadRequest, "invalid_body", "Los valores deben ser un objeto JSON")
 			return
 		}
 		valores = string(trimmed)
@@ -51,10 +51,10 @@ func (a *API) handleCreateResultado(w http.ResponseWriter, r *http.Request) {
 		r.Context(), r.PathValue("id"), actorID(r), valores, req.Observacion)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		writeError(w, http.StatusNotFound, "not_found", "request does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "La solicitud no existe")
 		return
 	case errors.Is(err, store.ErrInvalidTransition):
-		writeError(w, http.StatusConflict, "invalid_transition", "a result can only be recorded while the request is in_progress")
+		writeError(w, http.StatusConflict, "invalid_transition", "Solo se puede registrar un resultado cuando la solicitud está en ejecución")
 		return
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "create_failed", err.Error())
@@ -71,7 +71,7 @@ func (a *API) handleCreateResultado(w http.ResponseWriter, r *http.Request) {
 func (a *API) handleValidateResultado(w http.ResponseWriter, r *http.Request) {
 	resultado, err := a.Store.ValidateResultado(r.Context(), r.PathValue("id"), actorID(r))
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "no result has been recorded for this request")
+		writeError(w, http.StatusNotFound, "not_found", "No se ha registrado un resultado para esta solicitud")
 		return
 	}
 	if err != nil {

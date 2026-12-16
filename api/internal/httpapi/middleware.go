@@ -48,11 +48,11 @@ func requireAuth(permiso string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		session, ok := sessionFrom(r.Context())
 		if !ok {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "authentication required")
+			writeError(w, http.StatusUnauthorized, "unauthorized", "Se requiere autenticación")
 			return
 		}
 		if permiso != "" && !session.Can(permiso) {
-			writeError(w, http.StatusForbidden, "forbidden", "missing permission: "+permiso)
+			writeError(w, http.StatusForbidden, "forbidden", "Falta permiso: "+permiso)
 			return
 		}
 		next(w, r)

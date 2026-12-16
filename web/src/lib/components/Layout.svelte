@@ -3,6 +3,7 @@
   import { route, navigate } from '../router.svelte.js'
   import { api } from '../api.js'
   import { toast, fail } from '../toast.svelte.js'
+  import { rolLabel } from '../format.js'
 
   let { children } = $props()
 
@@ -13,7 +14,7 @@
     { path: '/resultados', label: 'Resultados', icon: '⊕', permiso: 'resultados:registrar', alterno: 'resultados:validar' },
     { path: '/actividades', label: 'Actividades', icon: '◷', permiso: 'actividades:ver' },
     { path: '/reportes', label: 'Reportes', icon: '▤', permiso: 'reportes:ver' },
-    { path: '/simulador', label: 'Simulador TO-BE', icon: '⇄', permiso: 'config:gestionar' },
+    { path: '/simulador', label: 'Simulador de mejoras', icon: '⇄', permiso: 'config:gestionar' },
     { path: '/procesos', label: 'Procesos', icon: '◇' },
     { path: '/notificaciones', label: 'Notificaciones', icon: '✉', permiso: 'notificaciones:ver' },
   ]
@@ -29,7 +30,7 @@
     resultados: ['Resultados', 'Registro en laboratorio y validación médica'],
     actividades: ['Actividades', 'Responsables, fechas límite y avance'],
     reportes: ['Reportes de desempeño', 'Línea base, meta y valor calculado por indicador'],
-    simulador: ['Simulador TO-BE', 'Escenario simulado con semilla fija, aislado de los datos reales'],
+    simulador: ['Simulador de mejoras', 'Escenario simulado con semilla fija, aislado de los datos reales'],
     procesos: ['Procesos', 'Documentación del proceso y sus etapas'],
     notificaciones: ['Notificaciones', 'Bandeja personal del usuario en sesión'],
   }
@@ -74,7 +75,7 @@
     <div class="sidebar-foot">
       <div class="who">
         <strong>{session.user?.nombre}</strong>
-        <span>{session.user?.rol}</span>
+        <span>{rolLabel(session.user?.rol ?? '')}</span>
       </div>
       <button class="btn ghost sm" onclick={salir}>Cerrar sesión</button>
     </div>

@@ -39,7 +39,7 @@ func (a *API) handleGetProceso(w http.ResponseWriter, r *http.Request) {
 
 	proceso, etapas, err := a.Store.GetProceso(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "process does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "El proceso no existe")
 		return
 	}
 	if err != nil {
@@ -57,7 +57,7 @@ func (a *API) handleCreateProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Codigo == "" || req.Nombre == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "codigo and nombre are required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El código y el nombre son obligatorios")
 		return
 	}
 	if req.Clasificacion == "" {
@@ -72,7 +72,7 @@ func (a *API) handleCreateProceso(w http.ResponseWriter, r *http.Request) {
 		Objetivo:      req.Objetivo,
 	}, actorID(r))
 	if isUniqueViolation(err) {
-		writeError(w, http.StatusConflict, "duplicate_code", "a process with that codigo already exists")
+		writeError(w, http.StatusConflict, "duplicate_code", "Ya existe un proceso con ese código")
 		return
 	}
 	if err != nil {
@@ -92,15 +92,15 @@ func (a *API) handleCreateEtapa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Nombre == "" {
-		writeError(w, http.StatusBadRequest, "invalid_body", "nombre is required")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El nombre es obligatorio")
 		return
 	}
 	if req.Orden <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid_body", "orden must be greater than zero")
+		writeError(w, http.StatusBadRequest, "invalid_body", "El orden debe ser mayor que cero")
 		return
 	}
 	if req.SLAHoras != nil && *req.SLAHoras <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid_body", "sla_horas must be greater than zero when provided")
+		writeError(w, http.StatusBadRequest, "invalid_body", "Las horas de SLA deben ser mayores que cero cuando se indiquen")
 		return
 	}
 
@@ -117,11 +117,11 @@ func (a *API) handleCreateEtapa(w http.ResponseWriter, r *http.Request) {
 
 	created, err := a.Store.CreateEtapa(r.Context(), etapa, actorID(r))
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "not_found", "process does not exist")
+		writeError(w, http.StatusNotFound, "not_found", "El proceso no existe")
 		return
 	}
 	if isUniqueViolation(err) {
-		writeError(w, http.StatusConflict, "duplicate_order", "that orden already exists in this process")
+		writeError(w, http.StatusConflict, "duplicate_order", "Ese orden ya existe en este proceso")
 		return
 	}
 	if err != nil {

@@ -78,7 +78,7 @@ func (s *Store) ListActividades(ctx context.Context, f ActividadFilter) ([]Activ
 
 	var out []Actividad
 	if err := s.db.SelectContext(ctx, &out, query, args...); err != nil {
-		return nil, fmt.Errorf("list activities: %w", err)
+		return nil, fmt.Errorf("listar actividades: %w", err)
 	}
 	return out, nil
 }
@@ -94,7 +94,7 @@ func (s *Store) GetActividad(ctx context.Context, id string) (Actividad, error) 
 		return Actividad{}, ErrNotFound
 	}
 	if err != nil {
-		return Actividad{}, fmt.Errorf("get activity: %w", err)
+		return Actividad{}, fmt.Errorf("obtener actividad: %w", err)
 	}
 	return a, nil
 }
@@ -114,7 +114,7 @@ func (s *Store) CreateActividad(ctx context.Context, a Actividad, actorID string
 		a.ID, a.ProcesoID, a.EtapaID, a.SolicitudID, a.Titulo, a.Descripcion,
 		a.ResponsableID, a.Estado, a.FechaLimite, a.FechaInicio, a.FechaCierre, a.CreadoEn,
 	); err != nil {
-		return Actividad{}, fmt.Errorf("insert activity: %w", err)
+		return Actividad{}, fmt.Errorf("insertar actividad: %w", err)
 	}
 
 	_ = s.LogEvento(ctx, Evento{
@@ -164,7 +164,7 @@ func (s *Store) UpdateActividadEstado(ctx context.Context, id, nuevoEstado, acto
 		UPDATE actividades SET estado = ?, fecha_inicio = ?, fecha_cierre = ? WHERE id = ?`,
 		nuevoEstado, inicio, cierre, id,
 	); err != nil {
-		return Actividad{}, fmt.Errorf("update activity state: %w", err)
+		return Actividad{}, fmt.Errorf("actualizar estado de la actividad: %w", err)
 	}
 
 	if err := s.LogEvento(ctx, Evento{

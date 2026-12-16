@@ -43,7 +43,7 @@ func (s *Store) ListProcesos(ctx context.Context) ([]Proceso, error) {
 		FROM procesos p
 		ORDER BY p.codigo`)
 	if err != nil {
-		return nil, fmt.Errorf("list processes: %w", err)
+		return nil, fmt.Errorf("listar procesos: %w", err)
 	}
 	return out, nil
 }
@@ -60,7 +60,7 @@ func (s *Store) GetProceso(ctx context.Context, id string) (Proceso, []Etapa, er
 		return Proceso{}, nil, ErrNotFound
 	}
 	if err != nil {
-		return Proceso{}, nil, fmt.Errorf("get process: %w", err)
+		return Proceso{}, nil, fmt.Errorf("obtener proceso: %w", err)
 	}
 
 	var etapas []Etapa
@@ -68,7 +68,7 @@ func (s *Store) GetProceso(ctx context.Context, id string) (Proceso, []Etapa, er
 		SELECT id, proceso_id, orden, nombre, descripcion, rol_responsable_id, sla_horas
 		FROM etapas WHERE proceso_id = ? ORDER BY orden`, id)
 	if err != nil {
-		return Proceso{}, nil, fmt.Errorf("list stages: %w", err)
+		return Proceso{}, nil, fmt.Errorf("listar etapas: %w", err)
 	}
 	return p, etapas, nil
 }
@@ -85,7 +85,7 @@ func (s *Store) CreateProceso(ctx context.Context, p Proceso, actorID string) (P
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
 		p.ID, p.Codigo, p.Nombre, p.Descripcion, p.Clasificacion, p.Objetivo, p.Version, p.CreadoEn,
 	); err != nil {
-		return Proceso{}, fmt.Errorf("insert process: %w", err)
+		return Proceso{}, fmt.Errorf("insertar proceso: %w", err)
 	}
 
 	_ = s.LogEvento(ctx, Evento{
@@ -107,7 +107,7 @@ func (s *Store) CreateEtapa(ctx context.Context, e Etapa, actorID string) (Etapa
 		VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		e.ID, e.ProcesoID, e.Orden, e.Nombre, e.Descripcion, e.RolResponsableID, e.SLAHoras,
 	); err != nil {
-		return Etapa{}, fmt.Errorf("insert stage: %w", err)
+		return Etapa{}, fmt.Errorf("insertar etapa: %w", err)
 	}
 
 	_ = s.LogEvento(ctx, Evento{
@@ -121,7 +121,7 @@ func (s *Store) CreateEtapa(ctx context.Context, e Etapa, actorID string) (Etapa
 func (s *Store) ProcesoExists(ctx context.Context, id string) (bool, error) {
 	var n int
 	if err := s.db.GetContext(ctx, &n, `SELECT COUNT(*) FROM procesos WHERE id = ?`, id); err != nil {
-		return false, fmt.Errorf("check process: %w", err)
+		return false, fmt.Errorf("verificar proceso: %w", err)
 	}
 	if n == 0 {
 		return false, ErrNotFound

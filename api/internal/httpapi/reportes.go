@@ -43,7 +43,7 @@ func parsePeriodoDesde(r *http.Request, desdeDefault string) (store.Periodo, err
 		escenario = "real"
 	}
 	if escenario != "real" && escenario != "simulated" {
-		return store.Periodo{}, errors.New("escenario must be real or simulated")
+		return store.Periodo{}, errors.New("El escenario debe ser real o simulado")
 	}
 
 	desdeRaw := q.Get("desde")
@@ -67,7 +67,7 @@ func parsePeriodoDesde(r *http.Request, desdeDefault string) (store.Periodo, err
 		hasta = hasta.Add(24 * time.Hour)
 	}
 	if !hasta.After(desde) {
-		return store.Periodo{}, errors.New("hasta must be after desde")
+		return store.Periodo{}, errors.New("La fecha hasta debe ser posterior a la fecha desde")
 	}
 
 	return store.Periodo{Desde: desde, Hasta: hasta, Escenario: escenario}, nil
@@ -83,5 +83,5 @@ func parseDayOrInstant(raw string) (time.Time, bool, error) {
 	if t, err := time.Parse(time.RFC3339, raw); err == nil {
 		return t.UTC(), false, nil
 	}
-	return time.Time{}, false, errors.New("expected a date (YYYY-MM-DD) or an RFC 3339 timestamp")
+	return time.Time{}, false, errors.New("Se esperaba una fecha (AAAA-MM-DD) o una marca de tiempo RFC 3339")
 }

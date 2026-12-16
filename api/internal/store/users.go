@@ -9,7 +9,7 @@ import (
 )
 
 // ErrNotFound is returned when a requested row does not exist.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = errors.New("no encontrado")
 
 // Usuario is an application user with the role assigned to it.
 type Usuario struct {
@@ -39,7 +39,7 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (Usuario, error) 
 		return Usuario{}, ErrNotFound
 	}
 	if err != nil {
-		return Usuario{}, fmt.Errorf("query user by email: %w", err)
+		return Usuario{}, fmt.Errorf("consultar usuario por correo: %w", err)
 	}
 	return u, nil
 }
@@ -52,7 +52,7 @@ func (s *Store) UserByID(ctx context.Context, id string) (Usuario, error) {
 		return Usuario{}, ErrNotFound
 	}
 	if err != nil {
-		return Usuario{}, fmt.Errorf("query user by id: %w", err)
+		return Usuario{}, fmt.Errorf("consultar usuario por id: %w", err)
 	}
 	return u, nil
 }
@@ -77,7 +77,7 @@ func (s *Store) ListUsuarios(ctx context.Context) ([]UsuarioResumen, error) {
 		WHERE u.activo = 1
 		ORDER BY r.nombre, u.nombre`)
 	if err != nil {
-		return nil, fmt.Errorf("query users: %w", err)
+		return nil, fmt.Errorf("consultar usuarios: %w", err)
 	}
 	return out, nil
 }
@@ -88,7 +88,7 @@ func (s *Store) PermissionsByRole(ctx context.Context, rolID string) ([]string, 
 	err := s.db.SelectContext(ctx, &permisos,
 		`SELECT permiso FROM rol_permisos WHERE rol_id = ? ORDER BY permiso`, rolID)
 	if err != nil {
-		return nil, fmt.Errorf("query permissions: %w", err)
+		return nil, fmt.Errorf("consultar permisos: %w", err)
 	}
 	return permisos, nil
 }
@@ -101,7 +101,7 @@ func (s *Store) CreateSession(ctx context.Context, tokenHash, usuarioID string, 
 		tokenHash, usuarioID, now, expires.UTC().Format(time.RFC3339),
 	)
 	if err != nil {
-		return fmt.Errorf("insert session: %w", err)
+		return fmt.Errorf("insertar sesión: %w", err)
 	}
 	return nil
 }
@@ -117,7 +117,7 @@ func (s *Store) SessionUser(ctx context.Context, tokenHash string) (Usuario, err
 		return Usuario{}, ErrNotFound
 	}
 	if err != nil {
-		return Usuario{}, fmt.Errorf("query session user: %w", err)
+		return Usuario{}, fmt.Errorf("consultar usuario de la sesión: %w", err)
 	}
 	return u, nil
 }
@@ -125,7 +125,7 @@ func (s *Store) SessionUser(ctx context.Context, tokenHash string) (Usuario, err
 // DeleteSession removes one session. Used by logout.
 func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM sesiones WHERE token_hash = ?`, tokenHash); err != nil {
-		return fmt.Errorf("delete session: %w", err)
+		return fmt.Errorf("eliminar sesión: %w", err)
 	}
 	return nil
 }
@@ -134,7 +134,7 @@ func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
 func (s *Store) DeleteExpiredSessions(ctx context.Context) error {
 	now := time.Now().UTC().Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM sesiones WHERE expira_en <= ?`, now); err != nil {
-		return fmt.Errorf("prune sessions: %w", err)
+		return fmt.Errorf("limpiar sesiones: %w", err)
 	}
 	return nil
 }

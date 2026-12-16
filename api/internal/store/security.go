@@ -21,14 +21,14 @@ const (
 )
 
 // ErrInvalidHash is returned when a stored hash is not in the expected PHC form.
-var ErrInvalidHash = errors.New("invalid password hash")
+var ErrInvalidHash = errors.New("hash de contraseña no válido")
 
 // HashPassword derives an argon2id hash encoded as a PHC string:
 // argon2id$v=19$m=65536,t=1,p=4$<salt>$<hash>
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
-		return "", fmt.Errorf("generate salt: %w", err)
+		return "", fmt.Errorf("generar sal: %w", err)
 	}
 	key := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
 	return fmt.Sprintf(

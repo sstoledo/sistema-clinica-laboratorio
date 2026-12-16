@@ -29,10 +29,10 @@ const (
 
 // ErrNoSLA is returned when no policy is in force for an exam type and
 // priority. Without a policy the request cannot freeze a due time.
-var ErrNoSLA = errors.New("no SLA rule in force")
+var ErrNoSLA = errors.New("no hay una regla de SLA vigente")
 
 // ErrInvalidTransition is returned when a state change is not allowed.
-var ErrInvalidTransition = errors.New("invalid state transition")
+var ErrInvalidTransition = errors.New("transición de estado no válida")
 
 // transitions is the single source of truth for the state machine. Anything not
 // listed here is rejected, so an accidental PATCH cannot skip a step.
@@ -150,7 +150,7 @@ func (s *Store) ListSolicitudes(ctx context.Context, f SolicitudFilter) ([]Solic
 
 	out := []Solicitud{}
 	if err := s.db.SelectContext(ctx, &out, query, args...); err != nil {
-		return nil, fmt.Errorf("list requests: %w", err)
+		return nil, fmt.Errorf("listar solicitudes: %w", err)
 	}
 	return out, nil
 }
@@ -163,7 +163,7 @@ func (s *Store) GetSolicitud(ctx context.Context, id string) (Solicitud, error) 
 		return Solicitud{}, ErrNotFound
 	}
 	if err != nil {
-		return Solicitud{}, fmt.Errorf("get request: %w", err)
+		return Solicitud{}, fmt.Errorf("obtener solicitud: %w", err)
 	}
 	return out, nil
 }
@@ -191,7 +191,7 @@ func (s *Store) ListAprobaciones(ctx context.Context, solicitudID string) ([]Apr
 		WHERE a.solicitud_id = ?
 		ORDER BY a.creado_en`, solicitudID)
 	if err != nil {
-		return nil, fmt.Errorf("list approvals: %w", err)
+		return nil, fmt.Errorf("listar aprobaciones: %w", err)
 	}
 	return out, nil
 }
@@ -201,13 +201,13 @@ func (s *Store) ListAprobaciones(ctx context.Context, solicitudID string) ([]Apr
 // policy changes later.
 func (s *Store) CreateSolicitud(ctx context.Context, in Solicitud, actorID string) (Solicitud, error) {
 	if !ValidPrioridad(in.Prioridad) {
-		return Solicitud{}, fmt.Errorf("prioridad %q is not valid", in.Prioridad)
+		return Solicitud{}, fmt.Errorf("la prioridad %q no es válida", in.Prioridad)
 	}
 	if in.Escenario == "" {
 		in.Escenario = "real"
 	}
 	if in.Escenario != "real" && in.Escenario != "simulated" {
-		return Solicitud{}, fmt.Errorf("escenario %q is not valid", in.Escenario)
+		return Solicitud{}, fmt.Errorf("el escenario %q no es válido", in.Escenario)
 	}
 
 	ok, err := s.PacienteExists(ctx, in.PacienteID)
@@ -222,7 +222,7 @@ func (s *Store) CreateSolicitud(ctx context.Context, in Solicitud, actorID strin
 		return Solicitud{}, err
 	}
 	if !ok {
-		return Solicitud{}, fmt.Errorf("exam type %s: %w", in.TipoExamenID, ErrNotFound)
+		return Solicitud{}, fmt.Errorf("tipo de examen %s: %w", in.TipoExamenID, ErrNotFound)
 	}
 
 	now := time.Now().UTC()
@@ -263,7 +263,7 @@ func (s *Store) CreateSolicitud(ctx context.Context, in Solicitud, actorID strin
 			break
 		}
 		if !isUniqueError(err) || attempt == 4 {
-			return Solicitud{}, fmt.Errorf("insert request: %w", err)
+			return Solicitud{}, fmt.Errorf("insertar solicitud: %w", err)
 		}
 	}
 
@@ -284,7 +284,7 @@ func (s *Store) ChangeSolicitudEstado(ctx context.Context, id, nuevoEstado, acto
 		return Solicitud{}, err
 	}
 	if !ValidSolicitudEstado(nuevoEstado) {
-		return Solicitud{}, fmt.Errorf("state %q is not valid", nuevoEstado)
+		return Solicitud{}, fmt.Errorf("el estado %q no es válido", nuevoEstado)
 	}
 	if actual.Estado == nuevoEstado {
 		return actual, nil
@@ -300,7 +300,7 @@ func (s *Store) ChangeSolicitudEstado(ctx context.Context, id, nuevoEstado, acto
 
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
-		return Solicitud{}, fmt.Errorf("begin transition: %w", err)
+		return Solicitud{}, fmt.Errorf("iniciar transición: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -316,7 +316,7 @@ func (s *Store) ChangeSolicitudEstado(ctx context.Context, id, nuevoEstado, acto
 	}
 
 	if err := tx.Commit(); err != nil {
-		return Solicitud{}, fmt.Errorf("commit transition: %w", err)
+		return Solicitud{}, fmt.Errorf("confirmar transición: %w", err)
 	}
 	return s.GetSolicitud(ctx, id)
 }
@@ -325,10 +325,10 @@ func (s *Store) ChangeSolicitudEstado(ctx context.Context, id, nuevoEstado, acto
 // transaction, so a decision can never exist without its state change.
 func (s *Store) DecideSolicitud(ctx context.Context, solicitudID, aprobadorID, decision, motivoCodigo, comentario string) (Solicitud, Aprobacion, error) {
 	if !ValidDecision(decision) {
-		return Solicitud{}, Aprobacion{}, fmt.Errorf("decision %q is not valid", decision)
+		return Solicitud{}, Aprobacion{}, fmt.Errorf("la decisión %q no es válida", decision)
 	}
 	if decision != EstadoAprobada && strings.TrimSpace(motivoCodigo) == "" {
-		return Solicitud{}, Aprobacion{}, errors.New("motivo_codigo is required when observing or rejecting")
+		return Solicitud{}, Aprobacion{}, errors.New("El código de motivo es obligatorio al observar o rechazar")
 	}
 
 	actual, err := s.GetSolicitud(ctx, solicitudID)
@@ -341,7 +341,7 @@ func (s *Store) DecideSolicitud(ctx context.Context, solicitudID, aprobadorID, d
 
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
-		return Solicitud{}, Aprobacion{}, fmt.Errorf("begin decision: %w", err)
+		return Solicitud{}, Aprobacion{}, fmt.Errorf("iniciar decisión: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -360,7 +360,7 @@ func (s *Store) DecideSolicitud(ctx context.Context, solicitudID, aprobadorID, d
 		aprobacion.ID, aprobacion.SolicitudID, aprobacion.AprobadorID,
 		aprobacion.Decision, aprobacion.MotivoCodigo, aprobacion.Comentario, aprobacion.CreadoEn,
 	); err != nil {
-		return Solicitud{}, Aprobacion{}, fmt.Errorf("insert approval: %w", err)
+		return Solicitud{}, Aprobacion{}, fmt.Errorf("insertar aprobación: %w", err)
 	}
 
 	if err := applySolicitudState(ctx, tx, solicitudID, decision, aprobacion.CreadoEn); err != nil {
@@ -375,7 +375,7 @@ func (s *Store) DecideSolicitud(ctx context.Context, solicitudID, aprobadorID, d
 	}
 
 	if err := tx.Commit(); err != nil {
-		return Solicitud{}, Aprobacion{}, fmt.Errorf("commit decision: %w", err)
+		return Solicitud{}, Aprobacion{}, fmt.Errorf("confirmar decisión: %w", err)
 	}
 
 	updated, err := s.GetSolicitud(ctx, solicitudID)
@@ -399,25 +399,25 @@ func applySolicitudState(ctx context.Context, tx *sqlx.Tx, id, nuevoEstado, at s
 			`UPDATE solicitudes SET estado = ?, fecha_aprobacion = COALESCE(fecha_aprobacion, ?) WHERE id = ?`,
 			nuevoEstado, at, id,
 		); err != nil {
-			return fmt.Errorf("update request approval: %w", err)
+			return fmt.Errorf("actualizar aprobación de la solicitud: %w", err)
 		}
 	case EstadoResultado:
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE solicitudes SET estado = ?, fecha_resultado = COALESCE(fecha_resultado, ?) WHERE id = ?`,
 			nuevoEstado, at, id,
 		); err != nil {
-			return fmt.Errorf("update request result: %w", err)
+			return fmt.Errorf("actualizar resultado de la solicitud: %w", err)
 		}
 	case EstadoEntregada:
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE solicitudes SET estado = ?, fecha_entrega = COALESCE(fecha_entrega, ?) WHERE id = ?`,
 			nuevoEstado, at, id,
 		); err != nil {
-			return fmt.Errorf("update request delivery: %w", err)
+			return fmt.Errorf("actualizar entrega de la solicitud: %w", err)
 		}
 	default:
 		if _, err := tx.ExecContext(ctx, `UPDATE solicitudes SET estado = ? WHERE id = ?`, nuevoEstado, id); err != nil {
-			return fmt.Errorf("update request state: %w", err)
+			return fmt.Errorf("actualizar estado de la solicitud: %w", err)
 		}
 	}
 	return nil
@@ -430,7 +430,7 @@ func (s *Store) nextSolicitudCodigo(ctx context.Context) (string, error) {
 	var used int
 	if err := s.db.GetContext(ctx, &used,
 		`SELECT COUNT(*) FROM solicitudes WHERE codigo LIKE ?`, prefix+"%"); err != nil {
-		return "", fmt.Errorf("count requests for code: %w", err)
+		return "", fmt.Errorf("contar solicitudes para el código: %w", err)
 	}
 	return fmt.Sprintf("%s%04d", prefix, used+1), nil
 }

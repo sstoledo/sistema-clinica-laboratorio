@@ -19,7 +19,7 @@ const pacienteSimulado = "paciente-simulado"
 
 // ErrParametrosSimulacion marks a caller mistake in the scenario parameters, so
 // the HTTP layer can answer 400 instead of 500.
-var ErrParametrosSimulacion = errors.New("invalid simulation parameters")
+var ErrParametrosSimulacion = errors.New("parámetros de simulación no válidos")
 
 // ParametrosSimulacion describes one generated scenario.
 type ParametrosSimulacion struct {
@@ -155,7 +155,7 @@ func (s *Store) SimularEscenario(ctx context.Context, p ParametrosSimulacion) (R
 
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
-		return ResumenSimulacion{}, fmt.Errorf("begin simulation: %w", err)
+		return ResumenSimulacion{}, fmt.Errorf("iniciar simulación: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -164,10 +164,10 @@ func (s *Store) SimularEscenario(ctx context.Context, p ParametrosSimulacion) (R
 	}
 	if _, err := tx.ExecContext(ctx, `
 		INSERT OR IGNORE INTO pacientes (id, documento, nombre, telefono, creado_en)
-		VALUES (?, 'SIM-000', 'Simulated patient', '', ?)`,
+		VALUES (?, 'SIM-000', 'Paciente simulado', '', ?)`,
 		pacienteSimulado, p.Desde.Format(time.RFC3339),
 	); err != nil {
-		return ResumenSimulacion{}, fmt.Errorf("simulated patient: %w", err)
+		return ResumenSimulacion{}, fmt.Errorf("paciente simulado: %w", err)
 	}
 	for _, plan := range planes {
 		if err := persistirSolicitudSimulada(ctx, tx, plan, laboratorista, medico); err != nil {
@@ -176,7 +176,7 @@ func (s *Store) SimularEscenario(ctx context.Context, p ParametrosSimulacion) (R
 	}
 
 	if err := tx.Commit(); err != nil {
-		return ResumenSimulacion{}, fmt.Errorf("commit simulation: %w", err)
+		return ResumenSimulacion{}, fmt.Errorf("confirmar simulación: %w", err)
 	}
 	return resumen, nil
 }
@@ -234,7 +234,7 @@ func (s *Store) planificarEscenario(ctx context.Context, p ParametrosSimulacion,
 		if !ok {
 			resuelta, err := s.ResolveSLA(ctx, tipo.ID, prioridad, at)
 			if err != nil {
-				return nil, ResumenSimulacion{}, fmt.Errorf("simulated SLA: %w", err)
+				return nil, ResumenSimulacion{}, fmt.Errorf("SLA simulado: %w", err)
 			}
 			cacheReglas[clave] = resuelta
 			regla = resuelta
@@ -441,7 +441,7 @@ func persistirSolicitudSimulada(ctx context.Context, tx *sqlx.Tx, plan solicitud
 		plan.solicitudAt.Format(time.RFC3339), aprobacion, resultado, entrega,
 		plan.solicitudAt.Format(time.RFC3339),
 	); err != nil {
-		return fmt.Errorf("insert simulated request: %w", err)
+		return fmt.Errorf("insertar solicitud simulada: %w", err)
 	}
 
 	// Audit trail, so a simulated request shows the same timeline a real one does
@@ -463,7 +463,7 @@ func persistirSolicitudSimulada(ctx context.Context, tx *sqlx.Tx, plan solicitud
 			VALUES (?, ?, ?, ?, ?, '', ?)`,
 			NewID(), plan.id, laboratorista, d.decision, motivo, d.at.Format(time.RFC3339),
 		); err != nil {
-			return fmt.Errorf("insert simulated approval: %w", err)
+			return fmt.Errorf("insertar aprobación simulada: %w", err)
 		}
 	}
 
@@ -477,7 +477,7 @@ func persistirSolicitudSimulada(ctx context.Context, tx *sqlx.Tx, plan solicitud
 		VALUES (?, ?, ?, '{"simulated":true}', '', ?, ?, ?)`,
 		NewID(), plan.id, laboratorista, plan.resultadoEn, validadoPor, validadoEn,
 	); err != nil {
-		return fmt.Errorf("insert simulated result: %w", err)
+		return fmt.Errorf("insertar resultado simulado: %w", err)
 	}
 
 	return insertNotificacion(ctx, tx, Notificacion{
@@ -614,7 +614,7 @@ func simularEventos(ctx context.Context, tx *sqlx.Tx, plan solicitudPlan, labora
 func escribirEventos(ctx context.Context, tx *sqlx.Tx, eventos []Evento) error {
 	for _, e := range eventos {
 		if err := insertEvento(ctx, tx, e); err != nil {
-			return fmt.Errorf("simulated audit: %w", err)
+			return fmt.Errorf("auditoría simulada: %w", err)
 		}
 	}
 	return nil
@@ -632,7 +632,7 @@ func borrarEscenarioSimulado(ctx context.Context, tx *sqlx.Tx) error {
 	}
 	for _, q := range stmts {
 		if _, err := tx.ExecContext(ctx, q); err != nil {
-			return fmt.Errorf("clear simulated scenario: %w", err)
+			return fmt.Errorf("limpiar escenario simulado: %w", err)
 		}
 	}
 	return nil
@@ -662,7 +662,7 @@ func (s *Store) tiposConSLA(ctx context.Context, at time.Time) ([]TipoExamen, er
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no active exam type has an SLA rule for both priorities")
+		return nil, fmt.Errorf("ningún tipo de examen activo tiene una regla de SLA para ambas prioridades")
 	}
 	return out, nil
 }
@@ -677,10 +677,10 @@ func (s *Store) usuarioPorRol(ctx context.Context, rol string) (string, error) {
 		ORDER BY u.creado_en, u.id
 		LIMIT 1`, rol)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("no active user with role %s", rol)
+		return "", fmt.Errorf("no hay un usuario activo con el rol %s", rol)
 	}
 	if err != nil {
-		return "", fmt.Errorf("find user by role %s: %w", rol, err)
+		return "", fmt.Errorf("buscar usuario por rol %s: %w", rol, err)
 	}
 	return id, nil
 }

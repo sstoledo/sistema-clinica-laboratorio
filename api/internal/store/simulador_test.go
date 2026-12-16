@@ -1,4 +1,4 @@
-package store
+﻿package store
 
 import (
 	"context"
@@ -145,6 +145,11 @@ func TestSimulacionNoTocaDatosReales(t *testing.T) {
 	paciente := seedPaciente(t, st)
 	real := newSolicitud(t, st, paciente.ID)
 
+	var realesAntes int
+	if err := st.DB().Get(&realesAntes, `SELECT COUNT(*) FROM solicitudes WHERE escenario = 'real'`); err != nil {
+		t.Fatalf("count real before: %v", err)
+	}
+
 	if _, err := st.SimularEscenario(ctx, simulacionBase()); err != nil {
 		t.Fatalf("simulate: %v", err)
 	}
@@ -159,14 +164,13 @@ func TestSimulacionNoTocaDatosReales(t *testing.T) {
 	if err := st.DB().Get(&reales, `SELECT COUNT(*) FROM solicitudes WHERE escenario = 'real'`); err != nil {
 		t.Fatalf("count real: %v", err)
 	}
-	if reales != 1 {
-		t.Fatalf("real requests = %d, want 1", reales)
+	if reales != realesAntes {
+		t.Fatalf("real requests = %d, want %d (unchanged by simulation)", reales, realesAntes)
 	}
 
 	// The real report must not see any simulated row. The window is deliberately
-	// wide: the real request is created at "now", not inside the simulated
-	// January period, so a narrow window would return zero for the wrong reason
-	// and prove nothing.
+	// wide: the real request and the migrated history are at different dates, so
+	// a narrow window would prove nothing.
 	rep, err := st.ReporteDesempeno(ctx, Periodo{
 		Desde:     time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
 		Hasta:     time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC),
@@ -175,8 +179,8 @@ func TestSimulacionNoTocaDatosReales(t *testing.T) {
 	if err != nil {
 		t.Fatalf("real report: %v", err)
 	}
-	if rep.Volumen.Solicitudes != 1 {
-		t.Fatalf("real report volume = %d, want 1", rep.Volumen.Solicitudes)
+	if rep.Volumen.Solicitudes != realesAntes {
+		t.Fatalf("real report volume = %d, want %d", rep.Volumen.Solicitudes, realesAntes)
 	}
 }
 

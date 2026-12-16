@@ -174,7 +174,13 @@ func (s *Store) Seed() error {
 		}
 	}
 
-	return s.bootstrapUsers(now)
+	if err := s.bootstrapUsers(now); err != nil {
+		return err
+	}
+	// Historical (AS-IS) records: a migrated snapshot of the manual process so
+	// the "real" report has a baseline period to compare against the TO-BE
+	// simulation. Idempotent and isolated from the simulated scenario.
+	return s.seedHistoricalData()
 }
 
 // bootstrapUsers creates one demo user per role when the table is empty, so the

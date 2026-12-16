@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -12,7 +13,9 @@ func TestNotificacionesAreScenarioScoped(t *testing.T) {
 	ctx := context.Background()
 	st := newTestStore(t)
 
-	// One real notification: record a result on a real request.
+	// One real notification: record a result on a real request. The historical
+	// migration also left read notifications in the real scenario, so the
+	// assertion is about the new notification and the absence of simulated ones.
 	solicitud := advanceToInProgress(t, st)
 	if _, _, err := st.CreateResultado(ctx, solicitud.ID, "user-laboratorio", `{"hemoglobin":13.5}`, ""); err != nil {
 		t.Fatalf("record real result: %v", err)
@@ -22,8 +25,8 @@ func TestNotificacionesAreScenarioScoped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("count real: %v", err)
 	}
-	if reales != 1 {
-		t.Fatalf("real unread = %d, want 1", reales)
+	if reales < 1 {
+		t.Fatalf("real unread = %d, want at least the new notification", reales)
 	}
 
 	// Generate the simulated scenario, which notifies the same physician.
@@ -40,8 +43,8 @@ func TestNotificacionesAreScenarioScoped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("count real after: %v", err)
 	}
-	if realesTras != 1 {
-		t.Fatalf("real unread after simulation = %d, want 1 (simulated data leaked)", realesTras)
+	if realesTras != reales {
+		t.Fatalf("real unread after simulation = %d, want %d (simulated data leaked)", realesTras, reales)
 	}
 
 	simuladas, err := st.CountNotificacionesNoLeidas(ctx, "user-medico", "simulated")
@@ -52,12 +55,22 @@ func TestNotificacionesAreScenarioScoped(t *testing.T) {
 		t.Fatal("simulated unread = 0, want the scenario's notifications")
 	}
 
-	// The list is scoped too: the real list holds only the real request.
+	// The list is scoped too: it holds the new real request and no generated
+	// request, even though the migrated history is also in the real scenario.
 	listaReal, err := st.ListNotificaciones(ctx, "user-medico", false, "real")
 	if err != nil {
 		t.Fatalf("list real: %v", err)
 	}
-	if len(listaReal) != 1 || listaReal[0].SolicitudID != solicitud.ID {
-		t.Fatalf("real list = %+v, want only the real request", listaReal)
+	encontrada := false
+	for _, n := range listaReal {
+		if n.SolicitudID == solicitud.ID {
+			encontrada = true
+		}
+		if strings.HasPrefix(n.SolicitudCodigo, "SIM-") {
+			t.Fatalf("simulated notification leaked into real inbox: %+v", n)
+		}
+	}
+	if !encontrada {
+		t.Fatalf("new real notification missing from inbox: %+v", listaReal)
 	}
 }
